@@ -18,6 +18,24 @@
   "exp": true
  },
  {
+  "date": "2026-12-01",
+  "time": "10:30",
+  "type": "india_pmi",
+  "title": "India Manufacturing PMI (November)",
+  "imp": "M",
+  "src": "S&P Global (usual 1st working day)",
+  "exp": true
+ },
+ {
+  "date": "2026-12-03",
+  "time": "10:30",
+  "type": "india_pmi",
+  "title": "India Services PMI (November)",
+  "imp": "M",
+  "src": "S&P Global (usual 3rd working day)",
+  "exp": true
+ },
+ {
   "date": "2026-12-04",
   "time": "10:00",
   "type": "rbi",

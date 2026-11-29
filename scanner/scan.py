@@ -108,7 +108,7 @@ def get_universe():
         df = df[df['SERIES'].astype(str).str.strip().isin(['EQ', 'BE', 'BZ'])]
         for _, row in df.iterrows():
             s = str(row['SYMBOL']).strip()
-            uni.append({'s': s, 'n': str(row['NAME OF COMPANY']).strip().title(), 'sec': sectors.get(s, ('', ''))[0]})
+            uni.append({'s': s, 'n': str(row['NAME OF COMPANY']).strip().title(), 'sec': sectors.get(s, ('', ''))[0], 'ser': str(row['SERIES']).strip()})
         log('NSE equity list:', len(uni))
     except Exception as e:
         log('WARN NSE equity list failed:', e)
@@ -808,6 +808,7 @@ EFFECTS = {
     'budget': {'up': 'Big capex & tax relief → infra, defence, consumption rally', 'down': 'Higher taxes on capital gains / fiscal slippage → market sell-off', 'assets': ['NIFTY', 'BANKNIFTY']},
     'india_cpi': {'up': 'Higher inflation → RBI stays tight → banks & realty pressured', 'down': 'Lower inflation → room for rate cuts → rate-sensitive stocks gain', 'assets': ['BANKNIFTY', 'NIFTY']},
     'india_gdp': {'up': 'Strong growth → cyclicals, banks and capital goods gain', 'down': 'Weak growth → defensives (FMCG, pharma) outperform', 'assets': ['NIFTY']},
+    'india_pmi': {'up': 'Strong PMI (above forecast) → cyclicals, capital goods and banks up', 'down': 'Weak PMI → growth worries, defensives (FMCG, pharma) do better', 'assets': ['NIFTY']},
     'holiday': {'up': 'Market closed', 'down': 'Market closed', 'assets': []},
     'results': {'up': 'Beat → stock often gaps up; watch whether the gap holds', 'down': 'Miss → gap down; don’t rush to buy the dip', 'assets': []},
 }
@@ -1023,6 +1024,7 @@ def main():
     themes = build_themes(prices, DEMO)
     names = {u['s']: u['n'] for u in uni}
     secs = {u['s']: u['sec'] for u in uni}
+    sers = {u['s']: u.get('ser', 'EQ') for u in uni}
 
     stocks, lt_map = [], {}
     for s, t in T.items():
@@ -1074,7 +1076,7 @@ def main():
                 mb += 8; mbw.append(W['theme'])
             fl = {k: v for k, v in (f or {}).items() if k in KEEP_F} if f else None
             stocks.append({
-                's': s, 'n': names.get(s) or (f or {}).get('name') or s, 'sec': sec, 'th': tid,
+                's': s, 'n': names.get(s) or (f or {}).get('name') or s, 'sec': sec, 'th': tid, 'ser': sers.get(s, 'EQ'),
                 'px': rd(t['px']), 'c1': rd(t['chg1d'], 1), 'r': {k: rd(v, 1) for k, v in t['r'].items()},
                 'd50': rd(t['d50']), 'd200': rd(t['d200']), 'hi52': rd(t['hi52']), 'lo52': rd(t['lo52']), 'hi3': rd(t['hi3']), 'lo3': rd(t['lo3']),
                 'rsi': rd(t['rsi'], 0), 'vol': rd(t['vol'], 0), 'dd': rd(t['dd'], 0), 'atrp': rd(t['atrp'], 2), 'tv': rd(t['traded'] / 1e7, 2), 'rs': rd(rs_pct.get(s, 50), 0),
@@ -1108,6 +1110,16 @@ def main():
     meta = {'generated': NOW.isoformat(timespec='minutes'), 'asof': last_bar.isoformat(), 'buy_on': next_trading_day(last_bar).isoformat(),
             'universe': len(uni), 'priced': len(T), 'with_fund': sum(1 for x in stocks if x['ckS'] is not None or x['mcap']), 'regime': regime, 'demo': DEMO,
             'holidays_known_until': '2026-12-31', 'secs': round(time.time() - t0)}
+    # Event Trader (needs per-stock detail, so it runs before the detail is split off)
+    try:
+        import trader
+        with open(os.path.join(HERE, 'events_static.json')) as fh:
+            evs = json.load(fh)
+        tr = trader.build(prices, T, stocks, fc, NOW, DEMO, tech, yseries, demo_series, log, evs)
+        save('trader.json', {'meta': {'generated': NOW.isoformat(timespec='minutes'), 'asof': last_bar.isoformat(), 'buy_on': next_trading_day(last_bar).isoformat(), 'demo': DEMO}} | tr)
+    except Exception as e:
+        import traceback
+        log('WARN trader', e, traceback.format_exc()[-400:])
     # core file (all stocks, small) + detail shards loaded on demand + full detail for picks
     pick_set = set(sum(picks.values(), [])) | {x['s'] for x in mbr}
     shards, detail_picks = {}, {}
