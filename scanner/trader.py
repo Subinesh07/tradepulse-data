@@ -171,10 +171,14 @@ def build(prices, T, stocks, fc, now, demo, tech, yseries, demo_series, log, eve
             bt = backtest(df, h, 'index', 'trend')
             plan[str(h)] = {'tp': round(tg, 2), 'sp': round(st, 2), 'tg': round(t['px'] * (1 + tg / 100), 2), 'sl': round(t['px'] * (1 - st / 100), 2), 'bt': bt}
         up = t['d50'] and t['px'] > t['d50']
-        why = [('Above its 50-day average — short-term trend up' if up else 'Below its 50-day average — trend is weak'),
-               f'RSI {t["rsi"]:.0f}' + (' (oversold — bounce zone)' if t['rsi'] < 35 else ' (stretched)' if t['rsi'] > 70 else '')]
+        why, risk = [], []
+        (why if up else risk).append('Above its 50-day average — short-term trend up' if up else 'Below its 50-day average — trend is weak, size smaller')
+        if t['rsi'] < 35:
+            why.append(f'RSI {t["rsi"]:.0f}: oversold, a bounce zone')
+        elif t['rsi'] > 70:
+            risk.append(f'RSI {t["rsi"]:.0f}: stretched, pullback risk')
         index.append({'s': sym, 'n': name, 'under': under, 'px': round(t['px'], 2), 'atrp': round(t['atrp'], 2), 'rsi': round(t['rsi']), 'up': bool(up),
-                      'r': {k: (round(v, 1) if v is not None else None) for k, v in t['r'].items()}, 'plan': plan, 'why': why, 'ev': ev_sens(df), 'sp': t['spark']})
+                      'r': {k: (round(v, 1) if v is not None else None) for k, v in t['r'].items()}, 'plan': plan, 'why': why, 'risk': risk, 'ev': ev_sens(df), 'sp': t['spark']})
 
     # --- volatile stocks ("rockets")
     by = {x['s']: x for x in stocks}
