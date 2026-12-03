@@ -9,10 +9,10 @@ import math, time
 import numpy as np
 import pandas as pd
 
-HZ = {  # name: (holding sessions, target ATR-mult, target min/max %, stop ATR-mult, stop min/max %)
-    'day': (1, 0.8, 1.5, 4.0, 0.6, 1.0, 3.0),
-    'week': (5, 1.6, 3.0, 8.0, 1.0, 2.0, 5.0),
-    'month': (21, 3.0, 6.0, 15.0, 1.6, 4.0, 9.0),
+HZ = {  # chosen by walk-forward research over 3 separate years (see research.py): (sessions, target ATR-mult or None, stop ATR-mult, top-k)
+    'day': (1, 1.0, 1.0, 5),
+    'week': (5, None, 1.8, 10),
+    'month': (21, None, 3.0, 5),
 }
 FEATS = ['r1', 'r5', 'r21', 'r63', 'r126', 'd_hi20', 'd_hi250', 'd_lo20', 'c_s20', 'c_s50', 'c_s200', 's50_s200', 'rsi', 'rsi2', 'atrp',
          'vr5', 'vr1', 'rng', 'clv', 'gap', 'brk_age', 'ltv', 'rs126', 'rs21', 'mkt5', 'mkt_up', 'breadth', 'sec21', 'up_days10']
@@ -20,8 +20,9 @@ COST = {'day': 0.15, 'week': 0.25, 'month': 0.25}  # % round-trip charges (appro
 
 
 def tgt_stop(hz, atrp):
-    h, ta, tmin, tmax, sa, smin, smax = HZ[hz]
-    return np.clip(ta * atrp, tmin, tmax), np.clip(sa * atrp, smin, smax)
+    H, tm, sm, k = HZ[hz]
+    a = np.clip(atrp, 0.8, 8.0)
+    return (a * tm if tm else np.full(np.shape(a), np.nan)), a * sm
 
 
 def _rsi(c, p):
@@ -61,20 +62,20 @@ def features(df):
 
 
 def labels(df, atrp):
-    """Enter at next open; over the holding window, did the high reach target before the low reached stop?
-    Same-bar ties count as a loss (conservative). Vectorised with sliding windows."""
+    """Buy at next open; exit at target (if any), stop, or the close of the last holding session.
+    Same-bar ties count as a stop (conservative). Returns {hz: (profit_flag, realised_return%)}."""
     from numpy.lib.stride_tricks import sliding_window_view as swv
     o, h, l, c = (df[k].values.astype(float) for k in ('Open', 'High', 'Low', 'Close'))
     n = len(c)
     out = {}
-    for hz, cfg in HZ.items():
-        H = cfg[0]
+    for hz, (H, tm, sm, k) in HZ.items():
         y, ret = np.full(n, np.nan), np.full(n, np.nan)
-        m = n - 1 - H  # signal days with a full window
+        m = n - 1 - H
         if m <= 0:
             out[hz] = (y, ret)
             continue
         T, S = tgt_stop(hz, np.nan_to_num(atrp[:m], nan=2.0))
+        T = np.where(np.isnan(T), 1e9, T)
         e = o[1:m + 1]
         tp, sp = e * (1 + T / 100), e * (1 - S / 100)
         HW, LW = swv(h[1:], H)[:m], swv(l[1:], H)[:m]
@@ -82,12 +83,11 @@ def labels(df, atrp):
         big = H + 5
         ti = np.where(ht.any(1), ht.argmax(1), big)
         si = np.where(ls.any(1), ls.argmax(1), big)
-        win = ti < si
-        lose = (si <= ti) & (si < big)
+        win, lose = ti < si, (si <= ti) & (si < big)
         r = np.where(win, T, np.where(lose, -S, (c[H:H + m] / e - 1) * 100))
         ok = np.isfinite(e) & (e > 0)
-        y[:m] = np.where(ok, win.astype(float), np.nan)
         ret[:m] = np.where(ok, r, np.nan)
+        y[:m] = np.where(ok, (r > COST[hz]).astype(float), np.nan)
         out[hz] = (y, ret)
     return out
 
@@ -129,50 +129,56 @@ def build_panel(prices, sectors, nifty, log, min_tv=1.0, min_px=10):
     return P
 
 
-def _model():
-    from sklearn.ensemble import HistGradientBoostingClassifier
-    return HistGradientBoostingClassifier(max_iter=250, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=400, l2_regularization=1.0, random_state=7)
+def _reg():
+    from sklearn.ensemble import HistGradientBoostingRegressor
+    return HistGradientBoostingRegressor(max_iter=200, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=800, l2_regularization=1.0, random_state=1)
 
 
-def train_and_score(P, log, test_days=125, topk=10):
-    """Walk-forward test on the last `test_days` sessions, then refit on everything with known labels and score the latest day."""
+def train_and_score(P, log, fold_len=250, nfolds=3):
+    """Walk-forward on `nfolds` separate yearly windows, then refit on all labelled data and score the latest day."""
     from sklearn.isotonic import IsotonicRegression
     dates = np.sort(P['date'].unique())
     last = dates[-1]
     res = {}
-    for hz, cfg in HZ.items():
+    for hz, (H, tm, sm, k) in HZ.items():
         t0 = time.time()
-        H = cfg[0]
-        lab = P[P[f'y_{hz}'].notna()]
-        ldates = np.sort(lab['date'].unique())
-        cut = ldates[-test_days] if len(ldates) > test_days + 250 else ldates[int(len(ldates) * 0.75)]
-        gap_end = ldates[max(0, list(ldates).index(cut) - H - 1)]
-        tr, te = lab[lab['date'] <= gap_end], lab[lab['date'] >= cut]
-        m = _model().fit(tr[FEATS], tr[f'y_{hz}'])
-        p = m.predict_proba(te[FEATS])[:, 1]
-        te = te.assign(p=p)
-        iso = IsotonicRegression(out_of_bounds='clip', y_min=0.02, y_max=0.95).fit(p, te[f'y_{hz}'])
-        # top-k per day, out of sample
-        top = te.sort_values('p', ascending=False).groupby('date').head(topk)
-        daily = top.groupby('date').agg(hit=(f'y_{hz}', 'mean'), ret=(f'ret_{hz}', 'mean'))
-        base_hit, base_ret = te[f'y_{hz}'].mean() * 100, te[f'ret_{hz}'].mean()
-        net = top[f'ret_{hz}'] - COST[hz]
-        oos = {'from': str(pd.Timestamp(cut).date()), 'to': str(pd.Timestamp(te['date'].max()).date()), 'days': int(daily.shape[0]),
-               'top_hit': round(float(top[f'y_{hz}'].mean() * 100), 1), 'top_ret': round(float(top[f'ret_{hz}'].mean()), 2), 'top_net': round(float(net.mean()), 2),
-               'top_win': round(float((top[f'ret_{hz}'] > 0).mean() * 100), 1), 'base_hit': round(float(base_hit), 1), 'base_ret': round(float(base_ret), 2),
-               'pos_days': round(float((daily['ret'] > 0).mean() * 100), 1), 'trades': int(len(top)),
-               'curve': [round(float(x), 2) for x in daily['ret'].sub(COST[hz]).cumsum().iloc[::max(1, len(daily) // 60)].tolist()]}
-        # refit on all labelled data, score the latest day
-        mf = _model().fit(lab[FEATS], lab[f'y_{hz}'])
+        col, ycol = f'ret_{hz}', f'y_{hz}'
+        lab = P[P[col].notna()]
+        ld = np.sort(lab['date'].unique())
+        folds, preds = [], []
+        for f in range(nfolds, 0, -1):
+            if len(ld) < f * fold_len + 300:
+                continue
+            start, end = ld[-f * fold_len], (ld[-(f - 1) * fold_len] if f > 1 else ld[-1] + np.timedelta64(1, 'D'))
+            tr = lab[lab['date'] < start - np.timedelta64(int(H * 1.6) + 2, 'D')]
+            te = lab[(lab['date'] >= start) & (lab['date'] < end)]
+            m = _reg().fit(tr[FEATS], tr[col].clip(-15, 25))
+            te = te.assign(pr=m.predict(te[FEATS]))
+            preds.append(te[['date', 'pr', col, ycol, 'breadth']])
+            top = te.sort_values('pr', ascending=False).groupby('date').head(k)
+            net = top[col] - COST[hz]
+            daily = net.groupby(top['date']).mean()
+            good = top[top['breadth'] > 0.5]
+            folds.append({'from': str(pd.Timestamp(start).date()), 'to': str(pd.Timestamp(te['date'].max()).date()), 'net': round(float(net.mean()), 2),
+                          'win': round(float((net > 0).mean() * 100), 1), 'base': round(float(te[col].mean() - COST[hz]), 2), 'trades': int(len(top)),
+                          'net_healthy': round(float((good[col] - COST[hz]).mean()), 2) if len(good) > 50 else None,
+                          'curve': [round(float(x), 1) for x in daily.cumsum().iloc[::max(1, len(daily) // 40)].tolist()]})
+        allp = pd.concat(preds)
+        win_map = IsotonicRegression(out_of_bounds='clip', y_min=0.05, y_max=0.95).fit(allp['pr'], allp[ycol])
+        ret_map = IsotonicRegression(out_of_bounds='clip').fit(allp['pr'], allp[col] - COST[hz])
+        nets = [f_['net'] for f_ in folds]
+        oos = {'folds': folds, 'net': round(float(np.mean(nets)), 2), 'net_min': round(float(min(nets)), 2), 'k': k, 'H': H,
+               'win': round(float(np.mean([f_['win'] for f_ in folds])), 1), 'edge': bool(min(nets) > 0),
+               'from': folds[0]['from'], 'to': folds[-1]['to'], 'trades': int(sum(f_['trades'] for f_ in folds))}
+        mf = _reg().fit(lab[FEATS], lab[col].clip(-15, 25))
         cur = P[P['date'] == last].copy()
-        raw = mf.predict_proba(cur[FEATS])[:, 1]
-        cur['p'] = iso.predict(raw)
+        cur['pr'] = mf.predict(cur[FEATS])
+        cur['p'] = win_map.predict(cur['pr'])
+        cur['er'] = ret_map.predict(cur['pr'])
         T, S = tgt_stop(hz, cur['atrp'].fillna(2.0).values)
         cur['T'], cur['S'] = T, S
-        cur['ev'] = cur['p'] * cur['T'] - (1 - cur['p']) * cur['S'] - COST[hz]
-        # explain: which features push this stock up (simple: compare to the day's median, signed by global importance proxy)
-        res[hz] = {'oos': oos, 'cur': cur, 'base': round(float(lab[f'y_{hz}'].mean() * 100), 1), 'model': mf, 'iso': iso}
-        log(f'model {hz}: OOS top{topk} hit {oos["top_hit"]}% (base {oos["base_hit"]}%), avg {oos["top_ret"]}%/trade net {oos["top_net"]}% ({time.time() - t0:.0f}s)')
+        res[hz] = {'oos': oos, 'cur': cur, 'k': k, 'breadth': round(float(cur['breadth'].iloc[0] * 100), 1) if len(cur) else None}
+        log(f'model {hz}: folds net {nets} %/trade (k={k}), now breadth {res[hz]["breadth"]}% ({time.time() - t0:.0f}s)')
     return res
 
 
@@ -211,11 +217,11 @@ def explain(row):
     return why[:5], risk[:3]
 
 
-def picks(res, names, series, sectors, nfl, topn=15, max_per_sector=2):
+def picks(res, names, series, sectors, nfl, max_per_sector=2):
     out = {}
     for hz, R in res.items():
-        cur = R['cur']
-        cur = cur[cur['ev'] > 0].sort_values('ev', ascending=False)
+        k = R['k']
+        cur = R['cur'].sort_values('pr', ascending=False)
         rows, per = [], {}
         for _, r in cur.iterrows():
             sec = r['sec'] or 'Other'
@@ -227,12 +233,13 @@ def picks(res, names, series, sectors, nfl, topn=15, max_per_sector=2):
                 risk.append(f'{nfl[r["s"]]} red flags in the fundamentals checklist')
             if series.get(r['s']) in ('BE', 'BZ'):
                 risk.append(f'{series[r["s"]]} series: trade-to-trade, delivery only')
-            grade = 'A' if r['p'] * 100 >= R['base'] + 5 and r['ev'] >= 0.3 else 'B'
-            rows.append({'grade': grade, 's': r['s'], 'n': names.get(r['s'], r['s']), 'sec': r['sec'], 'ser': series.get(r['s'], 'EQ'), 'px': round(float(r['px']), 2),
-                         'p': round(float(r['p']) * 100), 'T': round(float(r['T']), 2), 'S': round(float(r['S']), 2), 'ev': round(float(r['ev']), 2),
+            top = len(rows) < k
+            rows.append({'rank': len(rows) + 1, 'top': top, 'grade': 'A' if top and R['oos']['edge'] else 'B', 's': r['s'], 'n': names.get(r['s'], r['s']), 'sec': r['sec'],
+                         'ser': series.get(r['s'], 'EQ'), 'px': round(float(r['px']), 2), 'p': round(float(r['p']) * 100), 'er': round(float(r['er']), 2),
+                         'T': None if np.isnan(r['T']) else round(float(r['T']), 2), 'S': round(float(r['S']), 2),
                          'atrp': round(float(r['atrp']), 2), 'rsi': round(float(r['rsi'])), 'tv': round(float(r['tv']), 1), 'why': why, 'risk': risk,
                          'r5': round(float(r['r5']) * 100, 1), 'r21': round(float(r['r21']) * 100, 1)})
-            if len(rows) >= topn:
+            if len(rows) >= k * 2:
                 break
         out[hz] = rows
     return out

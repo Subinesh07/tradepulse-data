@@ -294,8 +294,29 @@ def build(prices, T, stocks, fc, now, demo, tech, yseries, demo_series, log, eve
     return {'studies': studies, 'upcoming': upcoming, 'index': index, 'rockets': rockets, 'global_hit': gl, 'results': results, 'holds': HOLDS}
 
 
+def reactions(df, dates, lag, h):
+    """Per-event returns: buy the close before the reaction session, sell h sessions later."""
+    if df is None or len(df) < 60:
+        return []
+    ix, c = _idx(df), df['Close'].values.astype(float)
+    out = []
+    for d in dates:
+        r = int(ix.searchsorted(pd.Timestamp(d), side='right' if lag else 'left'))
+        if 1 <= r and r + h - 1 < len(c):
+            out.append((d, c[r + h - 1] / c[r - 1] - 1))
+    return out
+
+
+def _score(rets):
+    a = np.array(rets) * 100
+    n, wins = len(a), (a > 0).sum()
+    bw = (wins + 3) / (n + 6) * 100
+    return (bw - 50) * 0.08 + float(np.median(a)) * 0.5 + float(a.mean()) * 0.3, bw, a
+
+
 def event_stocks(prices, stocks, now, log, events_static, days=14, top=25):
-    """For each event type coming up, rank liquid stocks by how they behaved around past events of that type."""
+    """For each upcoming event type, rank liquid stocks by how they behaved around past events of that type,
+    with a luck check: rank on older events, then see if those stocks still beat the market on the most recent ones."""
     t0 = time.time()
     today = now.date().isoformat()
     soon = (now.date() + dt.timedelta(days=days)).isoformat()
@@ -304,27 +325,38 @@ def event_stocks(prices, stocks, now, log, events_static, days=14, top=25):
     out = {}
     for et in types:
         cfg = EVENT_HIST[et]
-        rows = []
-        for x in liquid:
-            st = study(prices[x['s']], cfg['dates'], cfg['lag'])
-            if not st:
-                continue
-            for h in ('1', '3'):
-                v = st['h'].get(h)
-                if not v or v['n'] < 6:
+        past = [d for d in cfg['dates'] if d < today]
+        k_test = 4 if len(past) < 30 else 8
+        test_dates = set(past[-k_test:])
+        rows, val = [], {}
+        for h in (1, 3):
+            train_rank, test_by = [], {}
+            for x in liquid:
+                rs = reactions(prices[x['s']], past, cfg['lag'], h)
+                if len(rs) < 8:
                     continue
-                wins = v['win'] * v['n'] / 100
-                bw = (wins + 3) / (v['n'] + 6) * 100            # shrunk win-rate (small samples pulled to 50%)
-                score = (bw - 50) * 0.08 + v['med'] * 0.5 + v['avg'] * 0.3
-                rows.append({'s': x['s'], 'n': x['n'], 'sec': x.get('sec'), 'px': x['px'], 'atrp': x.get('atrp'), 'h': int(h), 'win': v['win'], 'bw': round(bw),
-                             'avg': v['avg'], 'med': v['med'], 'worst': v['worst'], 'best': v['best'], 'cnt': v['n'], 'pre': st['pre']['avg'] if st.get('pre') else None, 'score': round(score, 3)})
+                tr = [r for d, r in rs if d not in test_dates]
+                te = [r for d, r in rs if d in test_dates]
+                if len(tr) >= 6 and te:
+                    train_rank.append((_score(tr)[0], x['s']))
+                    test_by[x['s']] = float(np.mean(te)) * 100
+                sc, bw, a = _score([r for _, r in rs])
+                rows.append({'s': x['s'], 'n': x['n'], 'sec': x.get('sec'), 'px': x['px'], 'atrp': x.get('atrp'), 'h': h, 'win': round(float((a > 0).mean() * 100)), 'bw': round(bw),
+                             'avg': round(float(a.mean()), 2), 'med': round(float(np.median(a)), 2), 'worst': round(float(a.min()), 2), 'best': round(float(a.max()), 2), 'cnt': int(len(a)),
+                             'score': round(sc, 3), 'last': [round(float(r) * 100, 1) for _, r in rs[-5:]]})
+            if train_rank and test_by:
+                train_rank.sort(reverse=True)
+                topS = [s for _, s in train_rank[:top] if s in test_by]
+                allv = list(test_by.values())
+                tv = [test_by[s] for s in topS]
+                val[str(h)] = {'events': len(test_dates), 'top_avg': round(float(np.mean(tv)), 2), 'all_avg': round(float(np.mean(allv)), 2),
+                               'top_win': round(float(np.mean([v > 0 for v in tv]) * 100)), 'held': bool(np.mean(tv) - np.mean(allv) > 0.3)}
         best = {}
         for r in sorted(rows, key=lambda r: -r['score']):
-            if r['s'] in best:
-                continue
-            best[r['s']] = r
+            if r['s'] not in best and r['cnt'] >= 10:
+                best[r['s']] = r
         up = [r for r in best.values() if r['avg'] > 0 and r['bw'] >= 55][:top]
         dn = sorted([r for r in best.values() if r['avg'] < 0], key=lambda r: r['score'])[:8]
-        out[et] = {'up': up, 'down': dn, 'label': cfg['label'], 'approx': bool(cfg.get('approx'))}
+        out[et] = {'up': up, 'down': dn, 'label': cfg['label'], 'approx': bool(cfg.get('approx')), 'check': val}
     log(f'trader: event stocks for {types} ({time.time() - t0:.0f}s)')
     return out

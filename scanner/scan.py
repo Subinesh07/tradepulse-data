@@ -1041,7 +1041,7 @@ def main():
         prices = {u['s']: demo_series(u['s']) for u in uni}
     else:
         uni = get_universe()
-        prices = download_prices([u['s'] for u in uni])
+        prices = download_prices([u['s'] for u in uni], period='5y')
     log(f'universe {len(uni)}, prices {len(prices)} ({time.time() - t0:.0f}s)')
     nifty = demo_series('^NSEI', base=26000) if DEMO else yseries('^NSEI', '3y')
     fresh = 1.0
@@ -1199,7 +1199,7 @@ def main():
             P = M.build_panel(prices, secs, nifty, log)
             res = M.train_and_score(P, log)
             tr['model'] = M.picks(res, names, sers, secs, nfl)
-            tr['oos'] = {hz: r['oos'] | {'base_now': r['base']} for hz, r in res.items()}
+            tr['oos'] = {hz: r['oos'] | {'breadth': r['breadth']} for hz, r in res.items()}
             del P
         except Exception as e:
             import traceback
@@ -1211,7 +1211,7 @@ def main():
             if meta['final']:
                 items = []
                 for hz, rows in tr['model'].items():
-                    items += [{'src': 'trader', 'hz': hz, 's': r['s'], 'n': r['n'], 'p': r['p'], 'T': r['T'], 'S': r['S'], 'ref': r['px'], 'note': r['grade']} for r in rows[:10]]
+                    items += [{'src': 'trader', 'hz': hz, 's': r['s'], 'n': r['n'], 'p': r['p'], 'T': r['T'] if r['T'] else 999, 'S': r['S'], 'ref': r['px'], 'note': r['grade']} for r in rows if r['top']]
                 byS = {x['s']: x for x in stocks}
                 for hz, H in (('1W', 5), ('1M', 21), ('3M', 63)):
                     for sy in picks.get(hz, [])[:10]:
