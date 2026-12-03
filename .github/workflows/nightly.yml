@@ -1,9 +1,19 @@
 name: Nightly market scan
 on:
   schedule:
-    - cron: '45 11 * * 1-5'   # 17:15 IST, after NSE close (Mon–Fri)
-    - cron: '30 4 * * 0'      # Sunday 10:00 IST — extra fundamentals refresh
+    # Several attempts after NSE close (GitHub often delays or drops scheduled runs).
+    # The scanner exits in seconds if today's final scan already exists.
+    - cron: '20 10 * * 1-5'   # 15:50 IST
+    - cron: '50 10 * * 1-5'   # 16:20 IST
+    - cron: '25 11 * * 1-5'   # 16:55 IST
+    - cron: '5 12 * * 1-5'    # 17:35 IST
+    - cron: '0 13 * * 1-5'    # 18:30 IST
+    - cron: '15 14 * * 1-5'   # 19:45 IST
+    - cron: '45 15 * * 1-5'   # 21:15 IST
+    - cron: '30 4 * * 0,6'    # weekend morning refresh
   workflow_dispatch:
+    inputs:
+      force: { description: 'Force a full scan', default: 'false' }
   push:
     paths: ['scanner/**', '.github/workflows/nightly.yml']
 permissions:
@@ -14,20 +24,20 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12', cache: pip }
       - run: pip install -r requirements.txt
       - name: Scan all NSE stocks
-        env: { FUND_BATCH: '${{ github.event_name == ''schedule'' && ''1000'' || ''700'' }}' }
-        run: python scanner/scan.py
+        env: { FUND_BATCH: '${{ github.event_name == ''schedule'' && ''900'' || ''500'' }}' }
+        run: python scanner/scan.py ${{ (github.event_name == 'push' || github.event.inputs.force == 'true' || github.event.schedule == '30 4 * * 0,6') && '--force' || '' }}
       - name: Commit results
         run: |
+          if [ -f .skip ]; then echo "nothing new"; exit 0; fi
           git config user.name "tradepulse-bot"
           git config user.email "actions@users.noreply.github.com"
           git add data
-          git commit -m "Market scan $(date -u +%Y-%m-%dT%H:%MZ)" || echo "no changes"
-          git pull --rebase -X ours origin main || true
-          git push
+          git commit -m "Market scan $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
+          for i in 1 2 3; do git pull --rebase -X ours origin main && git push && break; sleep 5; done

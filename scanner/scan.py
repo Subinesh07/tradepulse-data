@@ -80,6 +80,55 @@ def next_trading_day(d):
     return d
 
 
+def expected_session():
+    """The last NSE session whose close should be available now (IST): today after 15:45, else the previous trading day."""
+    d = NOW.date()
+    if is_trading_day(d) and (NOW.hour * 60 + NOW.minute) >= 15 * 60 + 45:
+        return d
+    d -= dt.timedelta(days=1)
+    while not is_trading_day(d):
+        d -= dt.timedelta(days=1)
+    return d
+
+
+def bhavcopy(d):
+    """Official NSE end-of-day file for date d -> DataFrame indexed by symbol (EQ/BE/BZ)."""
+    import zipfile
+    u = f'https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_{d.strftime("%Y%m%d")}_F_0000.csv.zip'
+    r = http(u, timeout=40)
+    z = zipfile.ZipFile(io.BytesIO(r.content))
+    df = pd.read_csv(z.open(z.namelist()[0]))
+    df = df[df['SctySrs'].astype(str).str.strip().isin(['EQ', 'BE', 'BZ'])]
+    return df.set_index(df['TckrSymb'].astype(str).str.strip())
+
+
+def patch_with_bhavcopy(prices, sessions):
+    """Overwrite/append the last few sessions with NSE's official closes (fixes stale Yahoo bars)."""
+    patched = 0
+    for d in sessions:
+        try:
+            b = bhavcopy(d)
+        except Exception as e:
+            log('WARN bhavcopy', d, str(e)[:120])
+            continue
+        ts = pd.Timestamp(d)
+        for s, df in prices.items():
+            if s not in b.index:
+                continue
+            row = b.loc[s]
+            if isinstance(row, pd.DataFrame):
+                row = row.iloc[0]
+            vals = [float(row['OpnPric']), float(row['HghPric']), float(row['LwPric']), float(row['ClsPric']), float(row['TtlTradgVol'])]
+            ix = pd.DatetimeIndex(df.index)
+            tz = ix.tz
+            key = ts.tz_localize(tz) if tz is not None else ts
+            df.loc[key, ['Open', 'High', 'Low', 'Close', 'Volume']] = vals
+            prices[s] = df.sort_index()
+            patched += 1
+        log(f'bhavcopy {d}: patched')
+    return patched
+
+
 # ---------------------------------------------------------------- universe
 SECTOR_FALLBACK = {}
 
@@ -974,6 +1023,13 @@ def demo_fund(s):
 # ---------------------------------------------------------------- main
 def main():
     t0 = time.time()
+    exp = expected_session()
+    if not DEMO and '--force' not in sys.argv:
+        old = load('meta.json', {})
+        if old.get('asof') == exp.isoformat() and old.get('final'):
+            print(f'scan for {exp} already done at {old.get("generated")} — skipping')
+            open(os.path.join(ROOT, '.skip'), 'w').write('1')
+            return
     if DEMO:
         uni = [{'s': s, 'n': n, 'sec': sec} for s, n, sec in [
             ('RELIANCE', 'Reliance Industries Limited', 'Oil Gas & Consumable Fuels'), ('TCS', 'Tata Consultancy Services Limited', 'Information Technology'),
@@ -988,6 +1044,24 @@ def main():
         prices = download_prices([u['s'] for u in uni])
     log(f'universe {len(uni)}, prices {len(prices)} ({time.time() - t0:.0f}s)')
     nifty = demo_series('^NSEI', base=26000) if DEMO else yseries('^NSEI', '3y')
+    fresh = 1.0
+    if not DEMO:
+        sess, d = [], exp
+        while len(sess) < 4:
+            if is_trading_day(d):
+                sess.append(d)
+            d -= dt.timedelta(days=1)
+        patch_with_bhavcopy(prices, sorted(sess))
+        def last_d(df):
+            x = df.index[-1]
+            return (x.tz_convert(None) if getattr(x, 'tzinfo', None) else x).date()
+        fresh = sum(1 for df in prices.values() if last_d(df) >= exp) / max(1, len(prices))
+        log(f'freshness: {fresh * 100:.0f}% of stocks have the {exp} close')
+        if fresh < 0.6 and NOW.hour < 21 and '--force' not in sys.argv:
+            log('prices not final yet — will retry on the next scheduled attempt')
+            open(os.path.join(ROOT, '.skip'), 'w').write('1')
+            save('meta.json', load('meta.json', {}) | {'last_attempt': NOW.isoformat(timespec='minutes'), 'log': LOG[-40:]})
+            return
 
     # technicals for all
     T = {}
@@ -1090,7 +1164,7 @@ def main():
 
     # picks per horizon: liquid (₹1 Cr+/day), price > ₹20
     picks = {}
-    elig = [x for x in stocks if (x['tv'] or 0) >= 1 and (x['px'] or 0) > 20]
+    elig = [x for x in stocks if (x['tv'] or 0) >= 1 and (x['px'] or 0) >= 10]
     for h in HZ:
         ranked = sorted([x for x in elig if h in x['hz']], key=lambda x: -x['hz'][h])
         picks[h] = [x['s'] for x in ranked[:20]]
@@ -1109,13 +1183,58 @@ def main():
     last_bar = max((d.index[-1] for d in prices.values()), default=pd.Timestamp(NOW.date())).date()
     meta = {'generated': NOW.isoformat(timespec='minutes'), 'asof': last_bar.isoformat(), 'buy_on': next_trading_day(last_bar).isoformat(),
             'universe': len(uni), 'priced': len(T), 'with_fund': sum(1 for x in stocks if x['ckS'] is not None or x['mcap']), 'regime': regime, 'demo': DEMO,
-            'holidays_known_until': '2026-12-31', 'secs': round(time.time() - t0)}
+            'holidays_known_until': '2026-12-31', 'secs': round(time.time() - t0), 'fresh': round(fresh, 2),
+            'final': (last_bar >= exp and fresh >= 0.6) or DEMO}
     # Event Trader (needs per-stock detail, so it runs before the detail is split off)
     try:
         import trader
         with open(os.path.join(HERE, 'events_static.json')) as fh:
             evs = json.load(fh)
         tr = trader.build(prices, T, stocks, fc, NOW, DEMO, tech, yseries, demo_series, log, evs)
+        tr['event_stocks'] = trader.event_stocks(prices, stocks, NOW, log, evs)
+        tr['model'], tr['oos'] = {}, {}
+        try:
+            import model as M
+            nfl = {x['s']: x.get('nfl') or 0 for x in stocks}
+            P = M.build_panel(prices, secs, nifty, log)
+            res = M.train_and_score(P, log)
+            tr['model'] = M.picks(res, names, sers, secs, nfl)
+            tr['oos'] = {hz: r['oos'] | {'base_now': r['base']} for hz, r in res.items()}
+            del P
+        except Exception as e:
+            import traceback
+            log('WARN model', e, traceback.format_exc()[-600:])
+        # prediction log
+        try:
+            import plog
+            L = plog.load(os.path.join(DATA, 'log.json'))
+            if meta['final']:
+                items = []
+                for hz, rows in tr['model'].items():
+                    items += [{'src': 'trader', 'hz': hz, 's': r['s'], 'n': r['n'], 'p': r['p'], 'T': r['T'], 'S': r['S'], 'ref': r['px'], 'note': r['grade']} for r in rows[:10]]
+                byS = {x['s']: x for x in stocks}
+                for hz, H in (('1W', 5), ('1M', 21), ('3M', 63)):
+                    for sy in picks.get(hz, [])[:10]:
+                        x = byS.get(sy); pl = (x or {}).get('_d', {}).get('plan', {}).get(hz)
+                        if x and pl and pl[0] and pl[1]:
+                            items.append({'src': 'invest', 'hz': hz, 's': sy, 'n': x['n'], 'p': x['hz'].get(hz), 'T': (pl[1] / x['px'] - 1) * 100, 'S': (1 - pl[0] / x['px']) * 100, 'ref': x['px']})
+                soon3 = next_trading_day(next_trading_day(next_trading_day(last_bar))).isoformat()
+                for e in evs:
+                    if last_bar.isoformat() < e['date'] <= soon3 and e['type'] in tr['event_stocks']:
+                        for r in tr['event_stocks'][e['type']]['up'][:5]:
+                            atr = r.get('atrp') or 2
+                            items.append({'src': 'event', 'hz': f'event{r["h"]}', 's': r['s'], 'n': r['n'], 'p': r['bw'], 'T': max(1.5, min(5, atr * (0.9 if r['h'] == 1 else 1.5))),
+                                          'S': max(1.0, min(4, atr * (0.7 if r['h'] == 1 else 1.0))), 'ref': r['px'], 'note': e['title']})
+                plog.add(L, last_bar.isoformat(), items)
+            plog.evaluate(L, prices, nifty)
+            plog.prune(L, last_bar.isoformat())
+            L['summary'], L['updated'] = plog.summary(L), NOW.isoformat(timespec='minutes')
+            L['oos'] = tr.get('oos')
+            save('log.json', L)
+            log(f'log: {len(L["records"])} records')
+        except Exception as e:
+            import traceback
+            log('WARN log', e, traceback.format_exc()[-500:])
         save('trader.json', {'meta': {'generated': NOW.isoformat(timespec='minutes'), 'asof': last_bar.isoformat(), 'buy_on': next_trading_day(last_bar).isoformat(), 'demo': DEMO}} | tr)
     except Exception as e:
         import traceback

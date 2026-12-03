@@ -20,6 +20,29 @@ EVENT_HIST = {
         '2025-08-29', '2025-11-28', '2026-02-27', '2026-05-29', '2026-08-31']},
     'budget': {'label': 'Union Budget', 'lag': 0, 'dates': ['2023-02-01', '2024-02-01', '2024-07-23', '2025-02-01', '2026-02-01']},
 }
+def _approx_dates():
+    """Rule-based past dates (approximate): US jobs = first Friday; India PMI = first weekday; India CPI = 12th (4 PM)."""
+    jobs, pmi, cpi = [], [], []
+    for y in range(2023, 2027):
+        for m in range(1, 13):
+            d = dt.date(y, m, 1)
+            if d >= dt.date(2026, 12, 1):
+                break
+            f = d + dt.timedelta(days=(4 - d.weekday()) % 7)
+            jobs.append(f.isoformat())
+            w = d
+            while w.weekday() >= 5:
+                w += dt.timedelta(days=1)
+            pmi.append(w.isoformat())
+            cpi.append(dt.date(y, m, 12).isoformat())
+    return jobs, pmi, cpi
+
+
+_J, _P, _C = _approx_dates()
+EVENT_HIST['us_jobs'] = {'label': 'US jobs report', 'lag': 1, 'dates': _J, 'approx': True}
+EVENT_HIST['india_pmi'] = {'label': 'India PMI release', 'lag': 0, 'dates': _P, 'approx': True}
+EVENT_HIST['india_cpi'] = {'label': 'India inflation (CPI)', 'lag': 1, 'dates': _C, 'approx': True}
+
 STUDY_INST = {'Nifty 50': '^NSEI', 'Bank Nifty': '^NSEBANK', 'PSU Banks': '^CNXPSUBANK', 'Realty': '^CNXREALTY', 'Auto': '^CNXAUTO',
               'IT': '^CNXIT', 'Metal': '^CNXMETAL', 'FMCG': '^CNXFMCG', 'Bitcoin': 'BTC-USD', 'Ethereum': 'ETH-USD', 'Gold': 'GC=F'}
 INDEX_ETF = [('NIFTYBEES', 'Nippon Nifty 50 BeES (tracks Nifty)', '^NSEI'), ('BANKBEES', 'Nippon Bank BeES (tracks Bank Nifty)', '^NSEBANK')]
@@ -144,7 +167,7 @@ def build(prices, T, stocks, fc, now, demo, tech, yseries, demo_series, log, eve
             s = study(d, cfg['dates'], cfg['lag'])
             if s:
                 inst[name] = s
-        studies[et] = {'label': cfg['label'], 'lag': cfg['lag'], 'events': len(cfg['dates']), 'last': cfg['dates'][-1], 'inst': inst}
+        studies[et] = {'label': cfg['label'], 'lag': cfg['lag'], 'events': len(cfg['dates']), 'last': cfg['dates'][-1], 'inst': inst, 'approx': bool(cfg.get('approx'))}
     log(f'trader: studies done ({time.time() - t0:.0f}s)')
 
     def ev_sens(df):
@@ -269,3 +292,39 @@ def build(prices, T, stocks, fc, now, demo, tech, yseries, demo_series, log, eve
     results.sort(key=lambda z: z['res'])
     log(f'trader: {len(results)} results plays ({time.time() - t0:.0f}s)')
     return {'studies': studies, 'upcoming': upcoming, 'index': index, 'rockets': rockets, 'global_hit': gl, 'results': results, 'holds': HOLDS}
+
+
+def event_stocks(prices, stocks, now, log, events_static, days=14, top=25):
+    """For each event type coming up, rank liquid stocks by how they behaved around past events of that type."""
+    t0 = time.time()
+    today = now.date().isoformat()
+    soon = (now.date() + dt.timedelta(days=days)).isoformat()
+    types = sorted({e['type'] for e in events_static if today <= e['date'] <= soon and e['type'] in EVENT_HIST})
+    liquid = [x for x in stocks if (x.get('tv') or 0) >= 2 and (x.get('px') or 0) >= 10 and x['s'] in prices]
+    out = {}
+    for et in types:
+        cfg = EVENT_HIST[et]
+        rows = []
+        for x in liquid:
+            st = study(prices[x['s']], cfg['dates'], cfg['lag'])
+            if not st:
+                continue
+            for h in ('1', '3'):
+                v = st['h'].get(h)
+                if not v or v['n'] < 6:
+                    continue
+                wins = v['win'] * v['n'] / 100
+                bw = (wins + 3) / (v['n'] + 6) * 100            # shrunk win-rate (small samples pulled to 50%)
+                score = (bw - 50) * 0.08 + v['med'] * 0.5 + v['avg'] * 0.3
+                rows.append({'s': x['s'], 'n': x['n'], 'sec': x.get('sec'), 'px': x['px'], 'atrp': x.get('atrp'), 'h': int(h), 'win': v['win'], 'bw': round(bw),
+                             'avg': v['avg'], 'med': v['med'], 'worst': v['worst'], 'best': v['best'], 'cnt': v['n'], 'pre': st['pre']['avg'] if st.get('pre') else None, 'score': round(score, 3)})
+        best = {}
+        for r in sorted(rows, key=lambda r: -r['score']):
+            if r['s'] in best:
+                continue
+            best[r['s']] = r
+        up = [r for r in best.values() if r['avg'] > 0 and r['bw'] >= 55][:top]
+        dn = sorted([r for r in best.values() if r['avg'] < 0], key=lambda r: r['score'])[:8]
+        out[et] = {'up': up, 'down': dn, 'label': cfg['label'], 'approx': bool(cfg.get('approx'))}
+    log(f'trader: event stocks for {types} ({time.time() - t0:.0f}s)')
+    return out
