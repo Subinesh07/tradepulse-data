@@ -169,6 +169,7 @@ def train_and_score(P, log, fold_len=250, nfolds=3):
         nets = [f_['net'] for f_ in folds]
         oos = {'folds': folds, 'net': round(float(np.mean(nets)), 2), 'net_min': round(float(min(nets)), 2), 'k': k, 'H': H,
                'win': round(float(np.mean([f_['win'] for f_ in folds])), 1), 'edge': bool(min(nets) > 0),
+               'healthy_min': min([f_['net_healthy'] for f_ in folds if f_['net_healthy'] is not None] or [None]) if any(f_['net_healthy'] is not None for f_ in folds) else None,
                'from': folds[0]['from'], 'to': folds[-1]['to'], 'trades': int(sum(f_['trades'] for f_ in folds))}
         mf = _reg().fit(lab[FEATS], lab[col].clip(-15, 25))
         cur = P[P['date'] == last].copy()
@@ -177,6 +178,8 @@ def train_and_score(P, log, fold_len=250, nfolds=3):
         cur['er'] = ret_map.predict(cur['pr'])
         T, S = tgt_stop(hz, cur['atrp'].fillna(2.0).values)
         cur['T'], cur['S'] = T, S
+        oos['edge_healthy'] = bool(oos['healthy_min'] is not None and oos['healthy_min'] > 0)
+        oos['rule'] = 'always' if hz == 'day' else 'healthy'  # week/month: research shows profit only when >50% of stocks are above their 50-DMA
         res[hz] = {'oos': oos, 'cur': cur, 'k': k, 'breadth': round(float(cur['breadth'].iloc[0] * 100), 1) if len(cur) else None}
         log(f'model {hz}: folds net {nets} %/trade (k={k}), now breadth {res[hz]["breadth"]}% ({time.time() - t0:.0f}s)')
     return res
@@ -220,7 +223,8 @@ def explain(row):
 def picks(res, names, series, sectors, nfl, max_per_sector=2):
     out = {}
     for hz, R in res.items():
-        k = R['k']
+        k, O = R['k'], R['oos']
+        healthy = (R['breadth'] or 0) > 50
         cur = R['cur'].sort_values('pr', ascending=False)
         rows, per = [], {}
         for _, r in cur.iterrows():
@@ -234,7 +238,8 @@ def picks(res, names, series, sectors, nfl, max_per_sector=2):
             if series.get(r['s']) in ('BE', 'BZ'):
                 risk.append(f'{series[r["s"]]} series: trade-to-trade, delivery only')
             top = len(rows) < k
-            rows.append({'rank': len(rows) + 1, 'top': top, 'grade': 'A' if top and R['oos']['edge'] else 'B', 's': r['s'], 'n': names.get(r['s'], r['s']), 'sec': r['sec'],
+            act = top and (O['edge'] and r['er'] > 0 if O['rule'] == 'always' else O['edge_healthy'] and healthy)
+            rows.append({'rank': len(rows) + 1, 'top': top, 'act': bool(act), 'grade': 'A' if act else 'B', 's': r['s'], 'n': names.get(r['s'], r['s']), 'sec': r['sec'],
                          'ser': series.get(r['s'], 'EQ'), 'px': round(float(r['px']), 2), 'p': round(float(r['p']) * 100), 'er': round(float(r['er']), 2),
                          'T': None if np.isnan(r['T']) else round(float(r['T']), 2), 'S': round(float(r['S']), 2),
                          'atrp': round(float(r['atrp']), 2), 'rsi': round(float(r['rsi'])), 'tv': round(float(r['tv']), 1), 'why': why, 'risk': risk,

@@ -1211,7 +1211,7 @@ def main():
             if meta['final']:
                 items = []
                 for hz, rows in tr['model'].items():
-                    items += [{'src': 'trader', 'hz': hz, 's': r['s'], 'n': r['n'], 'p': r['p'], 'T': r['T'] if r['T'] else 999, 'S': r['S'], 'ref': r['px'], 'note': r['grade']} for r in rows if r['top']]
+                    items += [{'src': 'trader', 'hz': hz, 's': r['s'], 'n': r['n'], 'p': r['p'], 'T': r['T'] if r['T'] else 999, 'S': r['S'], 'ref': r['px'], 'note': 'buy' if r['act'] else 'watch'} for r in rows if r['top']]
                 byS = {x['s']: x for x in stocks}
                 for hz, H in (('1W', 5), ('1M', 21), ('3M', 63)):
                     for sy in picks.get(hz, [])[:10]:
