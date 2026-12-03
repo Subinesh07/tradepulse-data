@@ -15,7 +15,7 @@ on:
     inputs:
       force: { description: 'Force a full scan', default: 'false' }
   push:
-    paths: ['scanner/**', '.github/workflows/nightly.yml']
+    paths: ['scanner/**', '!scanner/research.py', '.github/workflows/nightly.yml']
 permissions:
   contents: write
 concurrency:
