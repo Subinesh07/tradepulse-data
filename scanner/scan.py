@@ -1198,6 +1198,16 @@ def main():
             nfl = {x['s']: x.get('nfl') or 0 for x in stocks}
             P = M.build_panel(prices, secs, nifty, log)
             res = M.train_and_score(P, log)
+            try:  # live guard: if recent real buy signals of a horizon are losing, pause that horizon until they recover
+                import plog
+                L0 = plog.load(os.path.join(DATA, 'log.json'))
+                plog.evaluate(L0, prices, nifty)
+                for hz, R_ in res.items():
+                    g = plog.guard(L0, hz, M.COST[hz])
+                    R_['oos']['live'] = g
+                    R_['oos']['cool'] = bool(g.get('cool'))
+            except Exception as e:
+                log('WARN guard', e)
             tr['model'] = M.picks(res, names, sers, secs, nfl)
             tr['oos'] = {hz: r['oos'] | {'breadth': r['breadth']} for hz, r in res.items()}
             del P
@@ -1211,7 +1221,8 @@ def main():
             if meta['final']:
                 items = []
                 for hz, rows in tr['model'].items():
-                    items += [{'src': 'trader', 'hz': hz, 's': r['s'], 'n': r['n'], 'p': r['p'], 'T': r['T'] if r['T'] else 999, 'S': r['S'], 'ref': r['px'], 'note': 'buy' if r['act'] else 'watch'} for r in rows if r['top']]
+                    items += [{'src': 'trader', 'hz': hz, 's': r['s'], 'n': r['n'], 'p': r['p'], 'T': r['T'] or 999, 'S': r['S'] or 999, 'TR': r.get('TR'), 'gap': r.get('gap'), 'H': r.get('H'),
+                               'ref': r['px'], 'act': r['act'], 'note': 'buy' if r['act'] else 'watch'} for r in rows if r['top']]
                 byS = {x['s']: x for x in stocks}
                 for hz, H in (('1W', 5), ('1M', 21), ('3M', 63)):
                     for sy in picks.get(hz, [])[:10]:
@@ -1221,10 +1232,11 @@ def main():
                 soon3 = next_trading_day(next_trading_day(next_trading_day(last_bar))).isoformat()
                 for e in evs:
                     if last_bar.isoformat() < e['date'] <= soon3 and e['type'] in tr['event_stocks']:
+                        ck = tr['event_stocks'][e['type']].get('check') or {}
                         for r in tr['event_stocks'][e['type']]['up'][:5]:
                             atr = r.get('atrp') or 2
                             items.append({'src': 'event', 'hz': f'event{r["h"]}', 's': r['s'], 'n': r['n'], 'p': r['bw'], 'T': max(1.5, min(5, atr * (0.9 if r['h'] == 1 else 1.5))),
-                                          'S': max(1.0, min(4, atr * (0.7 if r['h'] == 1 else 1.0))), 'ref': r['px'], 'note': e['title']})
+                                          'S': max(1.0, min(4, atr * (0.7 if r['h'] == 1 else 1.0))), 'ref': r['px'], 'note': e['title'], 'act': bool((ck.get(str(r['h'])) or {}).get('held'))})
                 plog.add(L, last_bar.isoformat(), items)
             plog.evaluate(L, prices, nifty)
             plog.prune(L, last_bar.isoformat())
