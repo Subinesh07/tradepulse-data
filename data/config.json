@@ -1,0 +1,423 @@
+{
+ "generated": "2026-12-08T20:59+05:30",
+ "rules": {
+  "day": {
+   "H": 1,
+   "tm": 1.2,
+   "sm": 0.8,
+   "trm": null,
+   "k": 3,
+   "filter": "all",
+   "hl": 365,
+   "gap": 1.0
+  },
+  "week": {
+   "H": 5,
+   "tm": null,
+   "sm": 1.8,
+   "trm": null,
+   "k": 10,
+   "filter": "breadth50",
+   "hl": null,
+   "gap": null
+  },
+  "month": {
+   "H": 21,
+   "tm": null,
+   "sm": 3.0,
+   "trm": null,
+   "k": 5,
+   "filter": "breadth50",
+   "hl": null,
+   "gap": null
+  }
+ },
+ "report": {
+  "day": {
+   "switched": true,
+   "rule": {
+    "H": 1,
+    "tm": 1.2,
+    "sm": 0.8,
+    "trm": null,
+    "k": 3,
+    "filter": "all",
+    "hl": 365,
+    "gap": 1.0
+   },
+   "chosen": {
+    "sel_min": 1.01,
+    "confirm": 0.92,
+    "win": 39.3
+   },
+   "current_before": {
+    "sel_min": 0.51,
+    "confirm": 0.6
+   },
+   "tested": 216,
+   "top5": [
+    {
+     "rule": {
+      "g": "d5",
+      "hl": "365",
+      "filter": "all",
+      "gap": "1.0",
+      "k": "3"
+     },
+     "sel_min": 1.01,
+     "confirm": 0.92
+    },
+    {
+     "rule": {
+      "g": "d5",
+      "hl": "365",
+      "filter": "all",
+      "gap": "2.0",
+      "k": "3"
+     },
+     "sel_min": 0.97,
+     "confirm": 0.86
+    },
+    {
+     "rule": {
+      "g": "cur_day",
+      "hl": "0",
+      "filter": "all",
+      "gap": "1.0",
+      "k": "3"
+     },
+     "sel_min": 0.94,
+     "confirm": 0.88
+    },
+    {
+     "rule": {
+      "g": "d1",
+      "hl": "0",
+      "filter": "all",
+      "gap": "1.0",
+      "k": "3"
+     },
+     "sel_min": 0.94,
+     "confirm": 0.88
+    },
+    {
+     "rule": {
+      "g": "d4",
+      "hl": "0",
+      "filter": "all",
+      "gap": "1.0",
+      "k": "3"
+     },
+     "sel_min": 0.91,
+     "confirm": 0.8
+    }
+   ],
+   "lessons": {
+    "base": 1.01,
+    "worst": [
+     {
+      "when": "big volume spike (>3\u00d7 avg)",
+      "n": 115,
+      "avg": -0.37,
+      "win": 34.8
+     },
+     {
+      "when": "below its 200-day average",
+      "n": 712,
+      "avg": 0.67,
+      "win": 32.3
+     },
+     {
+      "when": "healthy market (>60% stocks above 50-day)",
+      "n": 642,
+      "avg": 0.97,
+      "win": 41.6
+     }
+    ],
+    "best": [
+     {
+      "when": "already up >25% in a month",
+      "n": 493,
+      "avg": 1.49,
+      "win": 40.2
+     },
+     {
+      "when": "opened below the signal close",
+      "n": 1698,
+      "avg": 1.4,
+      "win": 38.8
+     },
+     {
+      "when": "fell >10% last week",
+      "n": 1283,
+      "avg": 1.35,
+      "win": 40.5
+     }
+    ]
+   }
+  },
+  "week": {
+   "switched": false,
+   "rule": {
+    "H": 5,
+    "tm": null,
+    "sm": 1.8,
+    "trm": null,
+    "k": 10,
+    "filter": "breadth50",
+    "hl": null,
+    "gap": null
+   },
+   "chosen": {
+    "sel_min": -0.21,
+    "confirm": 0.1,
+    "win": 44.9
+   },
+   "current_before": {
+    "sel_min": -0.21,
+    "confirm": 0.1
+   },
+   "tested": 168,
+   "top5": [
+    {
+     "rule": {
+      "g": "cur_week",
+      "hl": "0",
+      "filter": "all",
+      "gap": "-1.0",
+      "k": "5"
+     },
+     "sel_min": 0.87,
+     "confirm": -0.21
+    },
+    {
+     "rule": {
+      "g": "w1",
+      "hl": "0",
+      "filter": "all",
+      "gap": "-1.0",
+      "k": "5"
+     },
+     "sel_min": 0.87,
+     "confirm": -0.21
+    },
+    {
+     "rule": {
+      "g": "w4",
+      "hl": "0",
+      "filter": "all",
+      "gap": "-1.0",
+      "k": "5"
+     },
+     "sel_min": 0.84,
+     "confirm": -0.07
+    },
+    {
+     "rule": {
+      "g": "w5",
+      "hl": "365",
+      "filter": "all",
+      "gap": "-1.0",
+      "k": "5"
+     },
+     "sel_min": 0.72,
+     "confirm": -0.38
+    },
+    {
+     "rule": {
+      "g": "w6",
+      "hl": "365",
+      "filter": "all",
+      "gap": "-1.0",
+      "k": "5"
+     },
+     "sel_min": 0.71,
+     "confirm": -0.16
+    }
+   ],
+   "lessons": {
+    "base": 0.3,
+    "worst": [
+     {
+      "when": "opened >2% above the signal close",
+      "n": 448,
+      "avg": -0.03,
+      "win": 39.7
+     },
+     {
+      "when": "RSI below 40",
+      "n": 220,
+      "avg": 0.02,
+      "win": 48.2
+     },
+     {
+      "when": "weak market (Nifty below 200-day)",
+      "n": 730,
+      "avg": 0.11,
+      "win": 46.3
+     },
+     {
+      "when": "calm (ATR < 2%)",
+      "n": 93,
+      "avg": 0.13,
+      "win": 40.9
+     }
+    ],
+    "best": [
+     {
+      "when": "big volume spike (>3\u00d7 avg)",
+      "n": 62,
+      "avg": 0.96,
+      "win": 51.6
+     },
+     {
+      "when": "fell >10% last week",
+      "n": 311,
+      "avg": 0.89,
+      "win": 54.3
+     },
+     {
+      "when": "RSI above 75 (overheated)",
+      "n": 589,
+      "avg": 0.69,
+      "win": 44.7
+     }
+    ]
+   }
+  },
+  "month": {
+   "switched": false,
+   "rule": {
+    "H": 21,
+    "tm": null,
+    "sm": 3.0,
+    "trm": null,
+    "k": 5,
+    "filter": "breadth50",
+    "hl": null,
+    "gap": null
+   },
+   "chosen": {
+    "sel_min": 3.92,
+    "confirm": 5.55,
+    "win": 54.4
+   },
+   "current_before": {
+    "sel_min": 3.92,
+    "confirm": 5.55
+   },
+   "tested": 144,
+   "top5": [
+    {
+     "rule": {
+      "g": "cur_month",
+      "hl": "0",
+      "filter": "breadth50",
+      "gap": "6.0",
+      "k": "5"
+     },
+     "sel_min": 3.93,
+     "confirm": 5.53
+    },
+    {
+     "rule": {
+      "g": "m1",
+      "hl": "0",
+      "filter": "breadth50",
+      "gap": "6.0",
+      "k": "5"
+     },
+     "sel_min": 3.93,
+     "confirm": 5.53
+    },
+    {
+     "rule": {
+      "g": "cur_month",
+      "hl": "0",
+      "filter": "breadth50",
+      "gap": "-1.0",
+      "k": "5"
+     },
+     "sel_min": 3.92,
+     "confirm": 5.55
+    },
+    {
+     "rule": {
+      "g": "m1",
+      "hl": "0",
+      "filter": "breadth50",
+      "gap": "-1.0",
+      "k": "5"
+     },
+     "sel_min": 3.92,
+     "confirm": 5.55
+    },
+    {
+     "rule": {
+      "g": "cur_month",
+      "hl": "0",
+      "filter": "breadth50",
+      "gap": "3.0",
+      "k": "5"
+     },
+     "sel_min": 3.84,
+     "confirm": 4.19
+    }
+   ],
+   "lessons": {
+    "base": 4.43,
+    "worst": [
+     {
+      "when": "below its 200-day average",
+      "n": 312,
+      "avg": 0.92,
+      "win": 46.5
+     },
+     {
+      "when": "RSI below 40",
+      "n": 85,
+      "avg": 3.55,
+      "win": 60.0
+     }
+    ],
+    "best": [
+     {
+      "when": "opened >2% above the signal close",
+      "n": 103,
+      "avg": 6.48,
+      "win": 56.3
+     },
+     {
+      "when": "already up >25% in a month",
+      "n": 442,
+      "avg": 5.85,
+      "win": 56.3
+     },
+     {
+      "when": "opened below the signal close",
+      "n": 517,
+      "avg": 5.76,
+      "win": 57.1
+     }
+    ]
+   }
+  }
+ },
+ "history": [
+  {
+   "date": "2026-12-08",
+   "day": {
+    "switched": true,
+    "confirm": 0.92
+   },
+   "week": {
+    "switched": false,
+    "confirm": 0.1
+   },
+   "month": {
+    "switched": false,
+    "confirm": 5.55
+   }
+  }
+ ]
+}
