@@ -213,6 +213,7 @@ def build(prices, T, stocks, fc, now, demo, tech, yseries, demo_series, log, eve
         sc = 0.35 * S.get('short', 50) + 0.25 * S.get('breakout', 40) + 0.2 * S.get('mom', 50) + 0.2 * S.get('trend', 50)
         cand.append((sc, x))
     cand.sort(key=lambda z: -z[0])
+    cand = []  # volatile-only 'rockets' list retired: stock selection now comes only from the model's own analysis
     glob = {h: [0, 0] for h in HOLDS}
     rockets = []
     for sc, x in cand[:110]:

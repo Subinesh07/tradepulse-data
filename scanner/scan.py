@@ -1043,7 +1043,8 @@ def main():
         uni = get_universe()
         prices = download_prices([u['s'] for u in uni], period='5y')
     log(f'universe {len(uni)}, prices {len(prices)} ({time.time() - t0:.0f}s)')
-    nifty = demo_series('^NSEI', base=26000) if DEMO else yseries('^NSEI', '3y')
+    nifty = demo_series('^NSEI', base=26000, n=1250) if DEMO else yseries('^NSEI', '5y')
+    vix = None if DEMO else yseries('^INDIAVIX', '5y')
     fresh = 1.0
     if not DEMO:
         sess, d = [], exp
@@ -1196,8 +1197,12 @@ def main():
         try:
             import model as M
             nfl = {x['s']: x.get('nfl') or 0 for x in stocks}
-            P = M.build_panel(prices, secs, nifty, log)
-            res = M.train_and_score(P, log)
+            import indices as IX
+            ixd = IX.load(DATA, http, log, DEMO, uni)
+            members = ixd.get('members', {})
+            P = M.build_panel(prices, secs, nifty, log, vix=vix)
+            res = M.train_and_score(P, log, members)
+            tr['indices'] = {'labels': ixd.get('labels', {}), 'count': {k: len(v) for k, v in members.items()}}
             try:  # live guard: if recent real buy signals of a horizon are losing, pause that horizon until they recover
                 import plog
                 L0 = plog.load(os.path.join(DATA, 'log.json'))
@@ -1208,7 +1213,7 @@ def main():
                     R_['oos']['cool'] = bool(g.get('cool'))
             except Exception as e:
                 log('WARN guard', e)
-            tr['model'] = M.picks(res, names, sers, secs, nfl)
+            tr['model'] = M.picks(res, names, sers, secs, nfl, members)
             tr['oos'] = {hz: r['oos'] | {'breadth': r['breadth']} for hz, r in res.items()}
             del P
         except Exception as e:
@@ -1220,9 +1225,12 @@ def main():
             L = plog.load(os.path.join(DATA, 'log.json'))
             if meta['final']:
                 items = []
+                kk = {hz: r_['k'] for hz, r_ in tr['oos'].items()}
                 for hz, rows in tr['model'].items():
-                    items += [{'src': 'trader', 'hz': hz, 's': r['s'], 'n': r['n'], 'p': r['p'], 'T': r['T'] or 999, 'S': r['S'] or 999, 'TR': r.get('TR'), 'gap': r.get('gap'), 'H': r.get('H'),
-                               'ref': r['px'], 'act': r['act'], 'note': 'buy' if r['act'] else 'watch'} for r in rows if r['top']]
+                    n50 = [r for r in rows if 'nifty50' in r.get('ix', [])][:kk.get(hz, 5)]
+                    sel = [r for r in rows if r['top']] + [r for r in n50 if not r['top']]
+                    items += [{'src': 'trader' if r['top'] else 'trader50', 'hz': hz, 's': r['s'], 'n': r['n'], 'p': r['p'], 'T': r['T'] or 999, 'S': r['S'] or 999, 'TR': r.get('TR'), 'gap': r.get('gap'), 'H': r.get('H'),
+                               'ref': r['px'], 'act': r['act'], 'note': 'buy' if r['act'] else 'watch'} for r in sel]
                 byS = {x['s']: x for x in stocks}
                 for hz, H in (('1W', 5), ('1M', 21), ('3M', 63)):
                     for sy in picks.get(hz, [])[:10]:
@@ -1239,6 +1247,16 @@ def main():
                                           'S': max(1.0, min(4, atr * (0.7 if r['h'] == 1 else 1.0))), 'ref': r['px'], 'note': e['title'], 'act': bool((ck.get(str(r['h'])) or {}).get('held'))})
                 plog.add(L, last_bar.isoformat(), items)
             plog.evaluate(L, prices, nifty)
+            try:
+                import report
+                try:
+                    cfgj = json.load(open(os.path.join(DATA, 'config.json')))
+                except Exception:
+                    cfgj = {}
+                report.build(L, prices, secs, nifty, last_bar.isoformat(), tr.get('oos'), cfgj, os.path.join(DATA, 'report.json'), log)
+            except Exception as e:
+                import traceback
+                log('WARN report', e, traceback.format_exc()[-500:])
             plog.prune(L, last_bar.isoformat())
             L['summary'], L['updated'] = plog.summary(L), NOW.isoformat(timespec='minutes')
             L['oos'] = tr.get('oos')

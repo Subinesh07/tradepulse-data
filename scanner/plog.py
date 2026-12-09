@@ -32,7 +32,7 @@ def add(L, date, items):
         L['records'].append({'id': f'{date}|{i["src"]}|{i["hz"]}|{i["s"]}', 'd': date, 'src': i['src'], 'hz': i['hz'], 's': i['s'], 'n': i.get('n', i['s']),
                              'p': i.get('p'), 'T': round(float(i['T']), 2), 'S': round(float(i['S']), 2), 'ref': i.get('ref'), 'note': i.get('note', ''), 'st': 'pending',
                              **({'TR': round(float(i['TR']), 2)} if i.get('TR') else {}), **({'gap': i['gap']} if i.get('gap') is not None else {}),
-                             **({'H': int(i['H'])} if i.get('H') else {}), **({'act': bool(i['act'])} if 'act' in i else {})})
+                             **({'H': int(i['H'])} if i.get('H') else {}), **({'act': bool(i['act'])} if 'act' in i else {}), **({'ix': i['ix']} if i.get('ix') else {})})
 
 
 def _bars_after(df, date):

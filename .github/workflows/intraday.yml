@@ -1,0 +1,28 @@
+name: Intraday bar store
+on:
+  schedule:
+    - cron: '50 10 * * 1-5'   # 16:20 IST
+    - cron: '40 12 * * 1-5'   # retry (GitHub sometimes skips schedules)
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: intraday
+  cancel-in-progress: false
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12', cache: pip }
+      - run: pip install -r requirements.txt
+      - run: python scanner/intraday.py store
+      - name: Commit
+        run: |
+          git config user.name "tradepulse-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add store data/intraday.json data/indices.json 2>/dev/null || true
+          git commit -m "Intraday bars stored" || exit 0
+          for i in 1 2 3; do git pull --rebase -X ours origin main && git push && break; sleep 5; done
