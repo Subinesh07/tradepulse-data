@@ -77,7 +77,7 @@ def store():
     update_cand()
 
 
-def candidates(B):
+def candidates(B, members=None):
     """Context the phone needs before the open: last close, 10-day average opening-range volume, trend."""
     days = sorted(B['d'].unique())[-25:]
     X = B[B['d'].isin(days)]
@@ -89,7 +89,7 @@ def candidates(B):
         if len(c) < 5:
             continue
         ov = {n: (orv[n].loc[s].dropna().tail(10) if s in orv[n].index else pd.Series(dtype=float)) for n in (1, 2)}
-        cand[s] = {'pc': round(float(c.iloc[-1]), 2), 'up': int(c.iloc[-1] > c.tail(20).mean()), **{f'orv{n}': (int(ov[n].mean()) if len(ov[n]) else None) for n in (1, 2)}}
+        cand[s] = {'ix': [k for k, m in (members or {}).items() if s in m], 'pc': round(float(c.iloc[-1]), 2), 'up': int(c.iloc[-1] > c.tail(20).mean()), **{f'orv{n}': (int(ov[n].mean()) if len(ov[n]) else None) for n in (1, 2)}}
     return cand
 
 
@@ -101,7 +101,8 @@ def update_cand():
         out = json.load(open(OUT))
     except Exception:
         out = {}
-    out['cand'], out['cand_day'] = candidates(B), sorted(B['d'].unique())[-1]
+    _, d = universe()
+    out['cand'], out['cand_day'] = candidates(B, {k: set(v) for k, v in d.get('members', {}).items()}), sorted(B['d'].unique())[-1]
     json.dump(out, open(OUT, 'w'), default=lambda o: o.item() if hasattr(o, 'item') else str(o))
 
 
@@ -246,7 +247,8 @@ def learn():
            'top5': [{**{k: (None if (isinstance(r_[k], float) and np.isnan(r_[k])) else r_[k]) for k in keys + ['topn']}, 'sel': round(r_['sel'], 3),
                      'confirm': None if r_['confirm'] is None or (isinstance(r_['confirm'], float) and np.isnan(r_['confirm'])) else round(r_['confirm'], 3)} for _, r_ in R.head(5).iterrows()],
            'tested': int(len(R)), 'cost': COST, 'history': old.get('history', [])[-30:] + [{'date': scan.NOW.date().isoformat(), 'days': len(usable), 'confirm': None if best['confirm'] is None else round(best['confirm'], 3), 'edge': edge}]}
-    out['cand'] = candidates(B)
+    _, dm = universe()
+    out['cand'], out['cand_day'] = candidates(B, {k: set(v) for k, v in dm.get('members', {}).items()}), days[-1]
     json.dump(out, open(OUT, 'w'), default=lambda o: o.item() if hasattr(o, 'item') else str(o))
     scan.log(f'intraday learn: best {rule} sel {best["sel"]:.3f}% confirm {best["confirm"]}% edge {edge} ({len(R)} rules)')
 
