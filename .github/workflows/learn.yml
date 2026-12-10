@@ -33,4 +33,4 @@ jobs:
       - name: Rescan with the new rules
         if: success()
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh workflow run nightly.yml -f force=true || gh workflow run nightly.yml || true
+        run: gh api -X POST repos/${{ github.repository }}/actions/workflows/nightly.yml/dispatches -f ref=main -f "inputs[force]=true" || gh api -X POST repos/${{ github.repository }}/actions/workflows/nightly.yml/dispatches -f ref=main || true

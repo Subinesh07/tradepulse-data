@@ -320,7 +320,7 @@ def fit_predict(algo, tr, te, col, hl, feats=None, seed=1):
         grp = t2.groupby('date', sort=True).size().values
         m = lgb.LGBMRanker(objective='lambdarank', n_estimators=300, learning_rate=0.05, num_leaves=31, min_child_samples=300, subsample=0.7, subsample_freq=1,
                            colsample_bytree=0.7, reg_lambda=1.0, random_state=seed, verbose=-1, lambdarank_truncation_level=30)
-        m.fit(t2[feats], rel, group=grp, sample_weight=None if w is None else t2.groupby('date')['_w'].first().values)
+        m.fit(t2[feats], rel, group=grp, sample_weight=None if w is None else t2['_w'].values)
         return m.predict(te[feats])
     if algo == 'rf':
         from sklearn.ensemble import ExtraTreesRegressor
