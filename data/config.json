@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-08T20:59+05:30",
+ "generated": "2026-12-12T21:19+05:30",
  "rules": {
   "day": {
    "H": 1,
@@ -9,17 +9,21 @@
    "k": 3,
    "filter": "all",
    "hl": 365,
-   "gap": 1.0
+   "gap": 1.0,
+   "algo": "hgb",
+   "avoid": []
   },
   "week": {
    "H": 5,
    "tm": null,
-   "sm": 1.8,
-   "trm": null,
-   "k": 10,
-   "filter": "breadth50",
-   "hl": null,
-   "gap": null
+   "sm": 2.0,
+   "trm": 2.5,
+   "k": 5,
+   "filter": "all",
+   "hl": 365,
+   "gap": null,
+   "algo": "hgb",
+   "avoid": []
   },
   "month": {
    "H": 21,
@@ -28,13 +32,20 @@
    "trm": null,
    "k": 5,
    "filter": "breadth50",
-   "hl": null,
-   "gap": null
+   "hl": 365,
+   "gap": 6.0,
+   "algo": "hgb",
+   "avoid": [
+    "rsi75",
+    "adx_lo"
+   ]
   }
  },
  "report": {
   "day": {
-   "switched": true,
+   "switched": false,
+   "rule_switched": false,
+   "algo_switched": false,
    "rule": {
     "H": 1,
     "tm": 1.2,
@@ -43,250 +54,392 @@
     "k": 3,
     "filter": "all",
     "hl": 365,
-    "gap": 1.0
+    "gap": 1.0,
+    "algo": "hgb",
+    "avoid": []
    },
    "chosen": {
-    "sel_min": 1.01,
-    "confirm": 0.92,
-    "win": 39.3
+    "sel_min": 0.95,
+    "confirm": 1.06,
+    "win": 41.0,
+    "nets": [
+     1.55,
+     0.95,
+     1.06
+    ]
    },
    "current_before": {
-    "sel_min": 0.51,
-    "confirm": 0.6
+    "sel_min": 0.95,
+    "confirm": 1.06,
+    "algo": "hgb"
    },
-   "tested": 216,
-   "top5": [
+   "brains": {
+    "hgb": {
+     "sel_min": 0.952684760093689,
+     "sel_mean": 1.2495299577713013,
+     "confirm": 1.0639983415603638,
+     "n_min": 750,
+     "nets": [
+      1.55,
+      0.95,
+      1.06
+     ],
+     "win": 41.0,
+     "label": "gradient boosting"
+    },
+    "lgb_rank": {
+     "sel_min": 0.8946180939674377,
+     "sel_mean": 0.9853310883045197,
+     "confirm": 0.8088523745536804,
+     "n_min": 750,
+     "nets": [
+      1.08,
+      0.89,
+      0.81
+     ],
+     "win": 46.4,
+     "label": "LightGBM ranker"
+    },
+    "rf": {
+     "sel_min": 0.6492354869842529,
+     "sel_mean": 0.7913559079170227,
+     "confirm": 0.5869753956794739,
+     "n_min": 750,
+     "nets": [
+      0.93,
+      0.65,
+      0.59
+     ],
+     "win": 42.2,
+     "label": "random forest"
+    },
+    "ridge": {
+     "sel_min": -0.009693868458271027,
+     "sel_mean": 0.004454002715647221,
+     "confirm": -0.029714297503232956,
+     "n_min": 750,
+     "nets": [
+      0.02,
+      -0.01,
+      -0.03
+     ],
+     "win": 44.2,
+     "label": "linear rank model"
+    },
+    "blend": {
+     "sel_min": 0.5148912072181702,
+     "sel_mean": 0.5784589350223541,
+     "confirm": 0.6226269006729126,
+     "n_min": 750,
+     "nets": [
+      0.64,
+      0.51,
+      0.62
+     ],
+     "win": 37.8,
+     "label": "blend of all four"
+    }
+   },
+   "avoid": [],
+   "tested": 233,
+   "top_features": [
     {
-     "rule": {
-      "g": "d5",
-      "hl": "365",
-      "filter": "all",
-      "gap": "1.0",
-      "k": "3"
-     },
-     "sel_min": 1.01,
-     "confirm": 0.92
+     "f": "adv",
+     "pct": 16.1
     },
     {
-     "rule": {
-      "g": "d5",
-      "hl": "365",
-      "filter": "all",
-      "gap": "2.0",
-      "k": "3"
-     },
-     "sel_min": 0.97,
-     "confirm": 0.86
+     "f": "mkt5",
+     "pct": 11.3
     },
     {
-     "rule": {
-      "g": "cur_day",
-      "hl": "0",
-      "filter": "all",
-      "gap": "1.0",
-      "k": "3"
-     },
-     "sel_min": 0.94,
-     "confirm": 0.88
+     "f": "breadth_ch",
+     "pct": 10.3
     },
     {
-     "rule": {
-      "g": "d1",
-      "hl": "0",
-      "filter": "all",
-      "gap": "1.0",
-      "k": "3"
-     },
-     "sel_min": 0.94,
-     "confirm": 0.88
+     "f": "mkt21",
+     "pct": 9.9
     },
     {
-     "rule": {
-      "g": "d4",
-      "hl": "0",
-      "filter": "all",
-      "gap": "1.0",
-      "k": "3"
-     },
-     "sel_min": 0.91,
-     "confirm": 0.8
+     "f": "breadth",
+     "pct": 9.8
+    },
+    {
+     "f": "vix",
+     "pct": 8.6
+    },
+    {
+     "f": "vix_ch",
+     "pct": 8.4
+    },
+    {
+     "f": "mkt_s50",
+     "pct": 6.3
+    },
+    {
+     "f": "ratr",
+     "pct": 1.8
+    },
+    {
+     "f": "atrp",
+     "pct": 1.5
     }
    ],
    "lessons": {
-    "base": 1.01,
+    "base": 1.19,
     "worst": [
      {
-      "when": "big volume spike (>3\u00d7 avg)",
-      "n": 115,
-      "avg": -0.37,
-      "win": 34.8
+      "k": "vspike3",
+      "when": "volume spike >3\u00d7 average",
+      "n": 105,
+      "avg": -0.21,
+      "win": 35.2
      },
      {
+      "k": "below200",
       "when": "below its 200-day average",
-      "n": 712,
-      "avg": 0.67,
-      "win": 32.3
+      "n": 691,
+      "avg": 0.68,
+      "win": 30.5
      },
      {
-      "when": "healthy market (>60% stocks above 50-day)",
-      "n": 642,
-      "avg": 0.97,
-      "win": 41.6
+      "k": "vix20",
+      "when": "India VIX above 20 (fearful market)",
+      "n": 120,
+      "avg": 1.05,
+      "win": 32.5
+     },
+     {
+      "k": "weak_mkt",
+      "when": "Nifty below its 200-day average",
+      "n": 762,
+      "avg": 1.15,
+      "win": 35.4
      }
     ],
     "best": [
      {
-      "when": "already up >25% in a month",
-      "n": 493,
-      "avg": 1.49,
-      "win": 40.2
-     },
-     {
-      "when": "opened below the signal close",
-      "n": 1698,
-      "avg": 1.4,
+      "k": "gap_dn1",
+      "when": "opens >1% below the signal close",
+      "n": 1412,
+      "avg": 1.87,
       "win": 38.8
      },
      {
+      "k": "run25",
+      "when": "already up >25% in a month",
+      "n": 584,
+      "avg": 1.6,
+      "win": 43.5
+     },
+     {
+      "k": "fall10",
       "when": "fell >10% last week",
-      "n": 1283,
-      "avg": 1.35,
-      "win": 40.5
+      "n": 1215,
+      "avg": 1.5,
+      "win": 39.4
      }
     ]
    }
   },
   "week": {
-   "switched": false,
+   "switched": true,
+   "rule_switched": true,
+   "algo_switched": false,
    "rule": {
     "H": 5,
     "tm": null,
-    "sm": 1.8,
-    "trm": null,
-    "k": 10,
-    "filter": "breadth50",
-    "hl": null,
-    "gap": null
+    "sm": 2.0,
+    "trm": 2.5,
+    "k": 5,
+    "filter": "all",
+    "hl": 365,
+    "gap": null,
+    "algo": "hgb",
+    "avoid": []
    },
    "chosen": {
-    "sel_min": -0.21,
-    "confirm": 0.1,
-    "win": 44.9
+    "sel_min": 1.28,
+    "confirm": 1.01,
+    "win": 51.0,
+    "nets": [
+     1.33,
+     1.28,
+     1.01
+    ]
    },
-   "current_before": {
-    "sel_min": -0.21,
-    "confirm": 0.1
+   "current_before": null,
+   "brains": {
+    "hgb": {
+     "sel_min": 1.2789572477340698,
+     "sel_mean": 1.3052119016647339,
+     "confirm": 1.0129495859146118,
+     "n_min": 1250,
+     "nets": [
+      1.33,
+      1.28,
+      1.01
+     ],
+     "win": 51.0,
+     "label": "gradient boosting"
+    },
+    "lgb_rank": {
+     "sel_min": 0.33233094215393066,
+     "sel_mean": 0.7123676538467407,
+     "confirm": 1.3246899843215942,
+     "n_min": 1250,
+     "nets": [
+      1.09,
+      0.33,
+      1.32
+     ],
+     "win": 49.1,
+     "label": "LightGBM ranker"
+    },
+    "rf": {
+     "sel_min": -0.3324844539165497,
+     "sel_mean": 0.22458083927631378,
+     "confirm": -0.2003335952758789,
+     "n_min": 1250,
+     "nets": [
+      0.78,
+      -0.33,
+      -0.2
+     ],
+     "win": 45.9,
+     "label": "random forest"
+    },
+    "ridge": {
+     "sel_min": -0.03464255854487419,
+     "sel_mean": 0.007404478266835213,
+     "confirm": -0.034476954489946365,
+     "n_min": 1250,
+     "nets": [
+      -0.03,
+      0.05,
+      -0.03
+     ],
+     "win": 46.3,
+     "label": "linear rank model"
+    },
+    "blend": {
+     "sel_min": 0.17792312800884247,
+     "sel_mean": 0.34284257143735886,
+     "confirm": 0.33859702944755554,
+     "n_min": 1250,
+     "nets": [
+      0.51,
+      0.18,
+      0.34
+     ],
+     "win": 48.6,
+     "label": "blend of all four"
+    }
    },
-   "tested": 168,
-   "top5": [
+   "avoid": [],
+   "tested": 162,
+   "top_features": [
     {
-     "rule": {
-      "g": "cur_week",
-      "hl": "0",
-      "filter": "all",
-      "gap": "-1.0",
-      "k": "5"
-     },
-     "sel_min": 0.87,
-     "confirm": -0.21
+     "f": "vix",
+     "pct": 13.0
     },
     {
-     "rule": {
-      "g": "w1",
-      "hl": "0",
-      "filter": "all",
-      "gap": "-1.0",
-      "k": "5"
-     },
-     "sel_min": 0.87,
-     "confirm": -0.21
+     "f": "mkt21",
+     "pct": 12.5
     },
     {
-     "rule": {
-      "g": "w4",
-      "hl": "0",
-      "filter": "all",
-      "gap": "-1.0",
-      "k": "5"
-     },
-     "sel_min": 0.84,
-     "confirm": -0.07
+     "f": "breadth",
+     "pct": 12.0
     },
     {
-     "rule": {
-      "g": "w5",
-      "hl": "365",
-      "filter": "all",
-      "gap": "-1.0",
-      "k": "5"
-     },
-     "sel_min": 0.72,
-     "confirm": -0.38
+     "f": "breadth_ch",
+     "pct": 12.0
     },
     {
-     "rule": {
-      "g": "w6",
-      "hl": "365",
-      "filter": "all",
-      "gap": "-1.0",
-      "k": "5"
-     },
-     "sel_min": 0.71,
-     "confirm": -0.16
+     "f": "mkt5",
+     "pct": 9.7
+    },
+    {
+     "f": "mkt_s50",
+     "pct": 9.4
+    },
+    {
+     "f": "adv",
+     "pct": 8.4
+    },
+    {
+     "f": "vix_ch",
+     "pct": 8.2
+    },
+    {
+     "f": "mkt_up",
+     "pct": 1.9
+    },
+    {
+     "f": "atrp",
+     "pct": 1.3
     }
    ],
    "lessons": {
-    "base": 0.3,
+    "base": 1.21,
     "worst": [
      {
-      "when": "opened >2% above the signal close",
-      "n": 448,
-      "avg": -0.03,
-      "win": 39.7
+      "k": "adx_lo",
+      "when": "no trend (ADX below 15)",
+      "n": 128,
+      "avg": -0.23,
+      "win": 45.3
      },
      {
-      "when": "RSI below 40",
-      "n": 220,
-      "avg": 0.02,
+      "k": "vspike3",
+      "when": "volume spike >3\u00d7 average",
+      "n": 146,
+      "avg": 0.92,
+      "win": 46.6
+     },
+     {
+      "k": "run25",
+      "when": "already up >25% in a month",
+      "n": 1408,
+      "avg": 1.12,
       "win": 48.2
      },
      {
-      "when": "weak market (Nifty below 200-day)",
-      "n": 730,
-      "avg": 0.11,
-      "win": 46.3
-     },
-     {
-      "when": "calm (ATR < 2%)",
-      "n": 93,
-      "avg": 0.13,
-      "win": 40.9
+      "k": "below200",
+      "when": "below its 200-day average",
+      "n": 1064,
+      "avg": 1.13,
+      "win": 51.2
      }
     ],
     "best": [
      {
-      "when": "big volume spike (>3\u00d7 avg)",
-      "n": 62,
-      "avg": 0.96,
-      "win": 51.6
+      "k": "vix20",
+      "when": "India VIX above 20 (fearful market)",
+      "n": 200,
+      "avg": 2.91,
+      "win": 57.5
      },
      {
+      "k": "fall10",
       "when": "fell >10% last week",
-      "n": 311,
-      "avg": 0.89,
-      "win": 54.3
+      "n": 719,
+      "avg": 2.58,
+      "win": 59.8
      },
      {
-      "when": "RSI above 75 (overheated)",
-      "n": 589,
-      "avg": 0.69,
-      "win": 44.7
+      "k": "gap_dn1",
+      "when": "opens >1% below the signal close",
+      "n": 479,
+      "avg": 2.23,
+      "win": 53.4
      }
     ]
    }
   },
   "month": {
-   "switched": false,
+   "switched": true,
+   "rule_switched": true,
+   "algo_switched": false,
    "rule": {
     "H": 21,
     "tm": null,
@@ -294,110 +447,184 @@
     "trm": null,
     "k": 5,
     "filter": "breadth50",
-    "hl": null,
-    "gap": null
+    "hl": 365,
+    "gap": 6.0,
+    "algo": "hgb",
+    "avoid": [
+     "rsi75",
+     "adx_lo"
+    ]
    },
    "chosen": {
-    "sel_min": 3.92,
-    "confirm": 5.55,
-    "win": 54.4
+    "sel_min": 3.89,
+    "confirm": 1.89,
+    "win": 55.8,
+    "nets": [
+     4.27,
+     3.89,
+     1.89
+    ]
    },
-   "current_before": {
-    "sel_min": 3.92,
-    "confirm": 5.55
+   "current_before": null,
+   "brains": {
+    "hgb": {
+     "sel_min": 2.867194175720215,
+     "sel_mean": 3.620412588119507,
+     "confirm": 1.2905454635620117,
+     "n_min": 350,
+     "nets": [
+      4.37,
+      2.87,
+      1.29
+     ],
+     "win": 54.2,
+     "label": "gradient boosting"
+    },
+    "lgb_rank": {
+     "sel_min": 0.8672661781311035,
+     "sel_mean": 2.438525438308716,
+     "confirm": 1.117431879043579,
+     "n_min": 350,
+     "nets": [
+      4.01,
+      0.87,
+      1.12
+     ],
+     "win": 47.4,
+     "label": "LightGBM ranker"
+    },
+    "rf": {
+     "sel_min": 0.5222828388214111,
+     "sel_mean": 1.724791407585144,
+     "confirm": -1.2839282751083374,
+     "n_min": 350,
+     "nets": [
+      2.93,
+      0.52,
+      -1.28
+     ],
+     "win": 46.0,
+     "label": "random forest"
+    },
+    "ridge": {
+     "sel_min": -0.15999262034893036,
+     "sel_mean": 0.7434878125786781,
+     "confirm": 0.10472061485052109,
+     "n_min": 350,
+     "nets": [
+      1.65,
+      -0.16,
+      0.1
+     ],
+     "win": 47.8,
+     "label": "linear rank model"
+    },
+    "blend": {
+     "sel_min": 2.452930212020874,
+     "sel_mean": 3.5748997926712036,
+     "confirm": 0.7733668684959412,
+     "n_min": 350,
+     "nets": [
+      4.7,
+      2.45,
+      0.77
+     ],
+     "win": 52.3,
+     "label": "blend of all four"
+    }
    },
-   "tested": 144,
-   "top5": [
+   "avoid": [
     {
-     "rule": {
-      "g": "cur_month",
-      "hl": "0",
-      "filter": "breadth50",
-      "gap": "6.0",
-      "k": "5"
-     },
-     "sel_min": 3.93,
-     "confirm": 5.53
+     "k": "rsi75",
+     "t": "RSI above 75 (overheated)"
     },
     {
-     "rule": {
-      "g": "m1",
-      "hl": "0",
-      "filter": "breadth50",
-      "gap": "6.0",
-      "k": "5"
-     },
-     "sel_min": 3.93,
-     "confirm": 5.53
+     "k": "adx_lo",
+     "t": "no trend (ADX below 15)"
+    }
+   ],
+   "tested": 185,
+   "top_features": [
+    {
+     "f": "mkt_s50",
+     "pct": 14.7
     },
     {
-     "rule": {
-      "g": "cur_month",
-      "hl": "0",
-      "filter": "breadth50",
-      "gap": "-1.0",
-      "k": "5"
-     },
-     "sel_min": 3.92,
-     "confirm": 5.55
+     "f": "vix",
+     "pct": 14.3
     },
     {
-     "rule": {
-      "g": "m1",
-      "hl": "0",
-      "filter": "breadth50",
-      "gap": "-1.0",
-      "k": "5"
-     },
-     "sel_min": 3.92,
-     "confirm": 5.55
+     "f": "breadth",
+     "pct": 14.3
     },
     {
-     "rule": {
-      "g": "cur_month",
-      "hl": "0",
-      "filter": "breadth50",
-      "gap": "3.0",
-      "k": "5"
-     },
-     "sel_min": 3.84,
-     "confirm": 4.19
+     "f": "vix_ch",
+     "pct": 9.0
+    },
+    {
+     "f": "mkt21",
+     "pct": 8.4
+    },
+    {
+     "f": "breadth_ch",
+     "pct": 8.1
+    },
+    {
+     "f": "mkt5",
+     "pct": 5.7
+    },
+    {
+     "f": "adv",
+     "pct": 4.0
+    },
+    {
+     "f": "mkt_up",
+     "pct": 1.8
+    },
+    {
+     "f": "ltv",
+     "pct": 1.7
     }
    ],
    "lessons": {
-    "base": 4.43,
+    "base": 3.68,
     "worst": [
      {
-      "when": "below its 200-day average",
-      "n": 312,
-      "avg": 0.92,
-      "win": 46.5
+      "k": "weak_mkt",
+      "when": "Nifty below its 200-day average",
+      "n": 365,
+      "avg": 2.22,
+      "win": 57.8
      },
      {
-      "when": "RSI below 40",
-      "n": 85,
-      "avg": 3.55,
-      "win": 60.0
+      "k": "gap_dn1",
+      "when": "opens >1% below the signal close",
+      "n": 139,
+      "avg": 3.34,
+      "win": 54.0
      }
     ],
     "best": [
      {
-      "when": "opened >2% above the signal close",
-      "n": 103,
-      "avg": 6.48,
-      "win": 56.3
+      "k": "st_down",
+      "when": "Supertrend pointing down",
+      "n": 301,
+      "avg": 6.46,
+      "win": 65.1
      },
      {
-      "when": "already up >25% in a month",
-      "n": 442,
-      "avg": 5.85,
-      "win": 56.3
+      "k": "gap_up2",
+      "when": "opens >2% above the signal close",
+      "n": 91,
+      "avg": 6.0,
+      "win": 63.7
      },
      {
-      "when": "opened below the signal close",
-      "n": 517,
-      "avg": 5.76,
-      "win": 57.1
+      "k": "rsi40",
+      "when": "RSI below 40",
+      "n": 71,
+      "avg": 5.69,
+      "win": 63.4
      }
     ]
    }
@@ -417,6 +644,24 @@
    "month": {
     "switched": false,
     "confirm": 5.55
+   }
+  },
+  {
+   "date": "2026-12-12",
+   "day": {
+    "switched": false,
+    "confirm": 1.06,
+    "algo": "hgb"
+   },
+   "week": {
+    "switched": true,
+    "confirm": 1.01,
+    "algo": "hgb"
+   },
+   "month": {
+    "switched": true,
+    "confirm": 1.89,
+    "algo": "hgb"
    }
   }
  ]
