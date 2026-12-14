@@ -149,7 +149,7 @@ def backtest(df, h, kind='stock', signal='breakout'):
     return {'hit': round(wins / len(rets) * 100), 'pos': round(sum(1 for r in rets if r > 0) / len(rets) * 100), 'stop': round(losses / len(rets) * 100), 'n': len(rets), 'avg': round(float(np.mean(rets)), 2)}
 
 
-def build(prices, T, stocks, fc, now, demo, tech, yseries, demo_series, log, events_static):
+def build(prices, T, stocks, fc, now, demo, tech, yseries, demo_series, log, events_static, http=None):
     t0 = time.time()
     today = now.date().isoformat()
     soon = (now.date() + dt.timedelta(days=21)).isoformat()
@@ -169,6 +169,12 @@ def build(prices, T, stocks, fc, now, demo, tech, yseries, demo_series, log, eve
                 inst[name] = s
         studies[et] = {'label': cfg['label'], 'lag': cfg['lag'], 'events': len(cfg['dates']), 'last': cfg['dates'][-1], 'inst': inst, 'approx': bool(cfg.get('approx'))}
     log(f'trader: studies done ({time.time() - t0:.0f}s)')
+    try:
+        import scenarios
+        scen = scenarios.build_all(prices, stocks, series, events_static, EVENT_HIST, None if demo else http, now, log, _idx)
+    except Exception as e:  # never let the what-if block break the scan
+        log(f'scenarios failed: {e}')
+        scen = {}
 
     def ev_sens(df):
         out = {}
@@ -292,7 +298,7 @@ def build(prices, T, stocks, fc, now, demo, tech, yseries, demo_series, log, eve
                         'last': [round(float(v), 1) for v in m[-6:]], 'ck': x.get('ckS'), 'hz3': x['hz'].get('3M')})
     results.sort(key=lambda z: z['res'])
     log(f'trader: {len(results)} results plays ({time.time() - t0:.0f}s)')
-    return {'studies': studies, 'upcoming': upcoming, 'index': index, 'rockets': rockets, 'global_hit': gl, 'results': results, 'holds': HOLDS}
+    return {'studies': studies, 'scen': scen, 'upcoming': upcoming, 'index': index, 'rockets': rockets, 'global_hit': gl, 'results': results, 'holds': HOLDS}
 
 
 def reactions(df, dates, lag, h):
@@ -328,7 +334,7 @@ def event_stocks(prices, stocks, now, log, events_static, days=14, top=25):
     for et in types:
         cfg = EVENT_HIST[et]
         # include past dates from the static calendar too, so the history grows as events pass
-        past = sorted({d for d in cfg['dates'] if d < today} | {e['date'] for e in events_static if e.get('type') == et and e['date'] < today})
+        past = sorted({d for d in cfg['dates'] if d < today} | {(e['date'] if et != 'fomc' else (dt.date.fromisoformat(e['date']) - dt.timedelta(days=1)).isoformat()) for e in events_static if e.get('type') == et and e['date'] < today})
         k_test = 4 if len(past) < 30 else 8
         test_dates = set(past[-k_test:])
         rows, val = [], {}

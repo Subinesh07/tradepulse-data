@@ -1204,7 +1204,7 @@ def main():
         import trader
         with open(os.path.join(HERE, 'events_static.json')) as fh:
             evs = json.load(fh)
-        tr = trader.build(prices, T, stocks, fc, NOW, DEMO, tech, yseries, demo_series, log, evs)
+        tr = trader.build(prices, T, stocks, fc, NOW, DEMO, tech, yseries, demo_series, log, evs, http=http)
         tr['event_stocks'] = trader.event_stocks(prices, stocks, NOW, log, evs)
         tr['model'], tr['oos'] = {}, {}
         try:
