@@ -138,8 +138,10 @@ def build(prices, stocks, http, now, log, data_dir, demo=False):
         return {'items': [], 'themes': {}}
     by = {x['s']: x for x in stocks}
     m = _matcher(stocks)
+    import time
     seen, items = set(), []
     for q in QUERIES:
+        time.sleep(1.5)  # Google News rate-limits bursts
         for n in _fetch(http, q, log):
             key = re.sub(r'\W+', '', n['t'].lower())[:80]
             if key in seen or (now - n['ts']).days > 3:
@@ -159,9 +161,22 @@ def build(prices, stocks, http, now, log, data_dir, demo=False):
             for s in syms:
                 r = _react(prices.get(s), n['ts']) or {}
                 st.append({'s': s, 'n': by[s]['n'], 'px': by[s].get('px')} | r)
-            moved = [abs(x['ret']) * min(x.get('volx') or 1, 5) for x in st if 'ret' in x]
+            direct = bool(_match(n['t'], m))
+            # theme-linked stocks only count when volume says the market noticed
+            moved = [abs(x['ret']) * min(x.get('volx') or 1, 5) for x in st if 'ret' in x and (direct or (x.get('volx') or 0) >= 1.5)]
             items.append({'t': n['t'], 'src': n['src'], 'u': n['u'], 'at': n['ts'].strftime('%Y-%m-%dT%H:%M'), 'th': th,
-                          'direct': bool(_match(n['t'], m)), 'stocks': st, 'impact': round(max(moved), 2) if moved else 0})
+                          'direct': direct, 'stocks': st, 'impact': round(max(moved), 2) if moved else 0})
+    # one card per theme for theme-only stories (ten box-office headlines are one event for PVR INOX)
+    keep, by_theme = [], {}
+    for it in sorted(items, key=lambda x: x['at'], reverse=True):
+        if it['direct'] or not it['th']:
+            keep.append(it)
+        elif it['th'][0] in by_theme:
+            by_theme[it['th'][0]]['more'] = by_theme[it['th'][0]].get('more', 0) + 1
+        else:
+            by_theme[it['th'][0]] = it
+            keep.append(it)
+    items = keep
     items.sort(key=lambda x: x['at'], reverse=True)
     items.sort(key=lambda x: -x['impact'])  # biggest measured moves first, newest first among equals
     items = items[:60]
