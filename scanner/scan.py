@@ -863,6 +863,19 @@ EFFECTS = {
 }
 
 
+def ff_type(country, title):
+    """Map a ForexFactory event to an event type that has NSE history; others stay 'ff' (no stock history)."""
+    t = title.lower()
+    if country == 'USD':
+        if 'federal funds rate' in t or 'fomc statement' in t:
+            return 'fomc'
+        if t.startswith('cpi') or t.startswith('core cpi'):
+            return 'us_cpi'
+        if 'non-farm' in t:
+            return 'us_jobs'
+    return 'ff'
+
+
 def build_events(fund_cache, uni_names, demo=False):
     with open(os.path.join(HERE, 'events_static.json')) as f:
         ev = json.load(f)
@@ -882,7 +895,7 @@ def build_events(fund_cache, uni_names, demo=False):
             try:
                 for e in http(u).json():
                     if e.get('impact') == 'High' and e.get('country') in ('USD', 'INR', 'EUR', 'CNY', 'GBP', 'JPY'):
-                        ff.append({'date': e['date'][:10], 'iso': e['date'], 'type': 'ff', 'title': f'{e["country"]} {e["title"]}', 'imp': 'H', 'fc': e.get('forecast'), 'prev': e.get('previous'), 'src': 'ForexFactory'})
+                        ff.append({'date': e['date'][:10], 'iso': e['date'], 'type': ff_type(e.get('country'), e.get('title') or ''), 'title': f'{e["country"]} {e["title"]}', 'imp': 'H', 'fc': e.get('forecast'), 'prev': e.get('previous'), 'src': 'ForexFactory'})
             except Exception as e2:
                 log('WARN ff', u, e2)
     allev = ev + ff + res[:300]

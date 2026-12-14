@@ -321,12 +321,14 @@ def event_stocks(prices, stocks, now, log, events_static, days=14, top=25):
     t0 = time.time()
     today = now.date().isoformat()
     soon = (now.date() + dt.timedelta(days=days)).isoformat()
-    types = sorted({e['type'] for e in events_static if today <= e['date'] <= soon and e['type'] in EVENT_HIST})
+    # Build for every event type with history (not just ones in the next `days`), so tapping any event shows stocks.
+    types = sorted(EVENT_HIST)
     liquid = [x for x in stocks if (x.get('tv') or 0) >= 2 and (x.get('px') or 0) >= 10 and x['s'] in prices]
     out = {}
     for et in types:
         cfg = EVENT_HIST[et]
-        past = [d for d in cfg['dates'] if d < today]
+        # include past dates from the static calendar too, so the history grows as events pass
+        past = sorted({d for d in cfg['dates'] if d < today} | {e['date'] for e in events_static if e.get('type') == et and e['date'] < today})
         k_test = 4 if len(past) < 30 else 8
         test_dates = set(past[-k_test:])
         rows, val = [], {}

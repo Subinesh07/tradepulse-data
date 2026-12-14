@@ -400,8 +400,11 @@ def train_and_score(P, log, members=None, fold_len=250, nfolds=3):
                 if len(tt) >= 30:
                     idx_nets[ix].append((float((tt[col] - COST[hz]).mean()), float(((tt[col] - COST[hz]) > 0).mean() * 100), len(tt)))
         allp = pd.concat(preds)
-        win_map = IsotonicRegression(out_of_bounds='clip', y_min=0.05, y_max=0.95).fit(allp['pr'], (allp[col] > COST[hz]).astype(float))
-        ret_map = IsotonicRegression(out_of_bounds='clip').fit(allp['pr'], allp[col] - COST[hz])
+        # Calibrate on the daily rank of the score, not the raw score: the final model is refit on all data and its raw
+        # scores sit on a different scale from the fold models, which clipped every stock to the same chance/return.
+        allp['rk'] = allp.groupby('date')['pr'].rank(pct=True)
+        win_map = IsotonicRegression(out_of_bounds='clip', y_min=0.05, y_max=0.95).fit(allp['rk'], (allp[col] > COST[hz]).astype(float))
+        ret_map = IsotonicRegression(out_of_bounds='clip').fit(allp['rk'], allp[col] - COST[hz])
         nets = [f_['net'] for f_ in folds]
         idx = {ix: {'net': round(np.mean([a for a, _, _ in v]), 2), 'min': round(min(a for a, _, _ in v), 2), 'win': round(np.mean([b for _, b, _ in v]), 1),
                     'edge': bool(min(a for a, _, _ in v) > 0), 'trades': int(sum(c for _, _, c in v))} for ix, v in idx_nets.items() if len(v) == len(folds)}
@@ -413,8 +416,12 @@ def train_and_score(P, log, members=None, fold_len=250, nfolds=3):
                'idx': idx, 'cost': COST[hz]}
         cur = P[P['date'] == last].copy()
         cur['pr'] = predict(algo, lab, cur, col, cfg['hl'])
-        cur['p'] = win_map.predict(cur['pr'])
-        cur['er'] = ret_map.predict(cur['pr'])
+        tm = tradable(cur, hz)
+        cur['rk'] = cur['pr'].rank(pct=True)
+        if tm.any():  # rank among the stocks the backtest would have traded, as the calibration was fit that way
+            cur.loc[tm, 'rk'] = cur.loc[tm, 'pr'].rank(pct=True)
+        cur['p'] = win_map.predict(cur['rk'])
+        cur['er'] = ret_map.predict(cur['rk'])
         T, S, TR = geo_pct(cfg, cur['atrp'].values)
         cur['T'], cur['S'], cur['TR'] = T, S, TR
         br = round(float(cur['breadth'].iloc[0] * 100), 1) if len(cur) else None
