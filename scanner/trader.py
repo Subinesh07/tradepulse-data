@@ -45,6 +45,9 @@ EVENT_HIST['india_cpi'] = {'label': 'India inflation (CPI)', 'lag': 1, 'dates': 
 
 STUDY_INST = {'Nifty 50': '^NSEI', 'Bank Nifty': '^NSEBANK', 'PSU Banks': '^CNXPSUBANK', 'Realty': '^CNXREALTY', 'Auto': '^CNXAUTO',
               'IT': '^CNXIT', 'Metal': '^CNXMETAL', 'FMCG': '^CNXFMCG', 'Bitcoin': 'BTC-USD', 'Ethereum': 'ETH-USD', 'Gold': 'GC=F'}
+GOLD_ETF = [('TATAGOLD', 'Tata Gold ETF'), ('GOLDBEES', 'Nippon India Gold BeES'), ('HDFCGOLD', 'HDFC Gold ETF'), ('SETFGOLD', 'SBI Gold ETF'),
+            ('SILVERBEES', 'Nippon India Silver BeES'), ('TATSILV', 'Tata Silver ETF')]
+GOLD_EVENTS = ('fomc', 'us_jobs')  # US events with history that move gold
 INDEX_ETF = [('NIFTYBEES', 'Nippon Nifty 50 BeES (tracks Nifty)', '^NSEI'), ('BANKBEES', 'Nippon Bank BeES (tracks Bank Nifty)', '^NSEBANK')]
 HOLDS = [1, 2, 3, 5, 10]
 
@@ -162,13 +165,25 @@ def build(prices, T, stocks, fc, now, demo, tech, yseries, demo_series, log, eve
     for et, cfg in EVENT_HIST.items():
         inst = {}
         for name, d in series.items():
-            if et != 'fomc' and name in ('Bitcoin', 'Ethereum', 'Gold'):
+            if (et != 'fomc' and name in ('Bitcoin', 'Ethereum')) or (name == 'Gold' and et not in GOLD_EVENTS):
                 continue
             s = study(d, cfg['dates'], cfg['lag'])
             if s:
                 inst[name] = s
         studies[et] = {'label': cfg['label'], 'lag': cfg['lag'], 'events': len(cfg['dates']), 'last': cfg['dates'][-1], 'inst': inst, 'approx': bool(cfg.get('approx'))}
     log(f'trader: studies done ({time.time() - t0:.0f}s)')
+    # gold / silver ETFs: price, 1-month change, and how each moved on past US events
+    gold = {'list': [], 'react': {}}
+    for sym, nm in GOLD_ETF:
+        d = demo_series(sym, base=100) if demo else yseries(sym + '.NS', '5y')
+        if d is None or len(d) < 30:
+            continue
+        c = d['Close'].values.astype(float)
+        gold['list'].append({'s': sym, 'n': nm, 'px': round(float(c[-1]), 2), 'm1': round(float(c[-1] / c[-22] - 1) * 100, 2)})
+        for et in GOLD_EVENTS:
+            st = study(d, EVENT_HIST[et]['dates'], EVENT_HIST[et]['lag'])
+            if st:
+                gold['react'].setdefault(et, {})[sym] = {k: st['h'].get(k) for k in ('1', '3')}
     try:
         import scenarios
         scen = scenarios.build_all(prices, stocks, series, events_static, EVENT_HIST, None if demo else http, now, log, _idx)
@@ -298,7 +313,7 @@ def build(prices, T, stocks, fc, now, demo, tech, yseries, demo_series, log, eve
                         'last': [round(float(v), 1) for v in m[-6:]], 'ck': x.get('ckS'), 'hz3': x['hz'].get('3M')})
     results.sort(key=lambda z: z['res'])
     log(f'trader: {len(results)} results plays ({time.time() - t0:.0f}s)')
-    return {'studies': studies, 'scen': scen, 'upcoming': upcoming, 'index': index, 'rockets': rockets, 'global_hit': gl, 'results': results, 'holds': HOLDS}
+    return {'studies': studies, 'scen': scen, 'gold': gold, 'upcoming': upcoming, 'index': index, 'rockets': rockets, 'global_hit': gl, 'results': results, 'holds': HOLDS}
 
 
 def reactions(df, dates, lag, h):

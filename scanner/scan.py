@@ -1206,6 +1206,11 @@ def main():
             evs = json.load(fh)
         tr = trader.build(prices, T, stocks, fc, NOW, DEMO, tech, yseries, demo_series, log, evs, http=http)
         tr['event_stocks'] = trader.event_stocks(prices, stocks, NOW, log, evs)
+        try:
+            import news_events
+            tr['news'] = news_events.build(prices, stocks, http, NOW, log, DATA, DEMO)
+        except Exception as e:
+            log(f'news radar failed: {e}')
         tr['model'], tr['oos'] = {}, {}
         try:
             import model as M
