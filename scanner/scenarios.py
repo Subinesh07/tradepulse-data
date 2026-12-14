@@ -10,6 +10,17 @@ import pandas as pd
 
 OUTCOMES = ['hike', 'hold', 'cut']
 
+# Fed decisions by US decision date (checked against FRED DFEDTARU). FRED often times out from GitHub's servers,
+# so this table is the base and FRED only adds newer meetings.
+FED_OUTCOMES = {
+    '2023-02-01': 'hike', '2023-03-22': 'hike', '2023-05-03': 'hike', '2023-06-14': 'hold', '2023-07-26': 'hike', '2023-09-20': 'hold',
+    '2023-11-01': 'hold', '2023-12-13': 'hold', '2024-01-31': 'hold', '2024-03-20': 'hold', '2024-05-01': 'hold', '2024-06-12': 'hold',
+    '2024-07-31': 'hold', '2024-09-18': 'cut', '2024-11-07': 'cut', '2024-12-18': 'cut', '2025-01-29': 'hold', '2025-03-19': 'hold',
+    '2025-05-07': 'hold', '2025-06-18': 'hold', '2025-07-30': 'hold', '2025-09-17': 'cut', '2025-10-29': 'cut', '2025-12-10': 'cut',
+    '2026-01-28': 'hold', '2026-03-18': 'hold', '2026-04-29': 'hold', '2026-06-17': 'hold', '2026-07-29': 'hold', '2026-09-16': 'hike',
+    '2026-10-28': 'hold', '2026-12-09': 'hike',
+}
+
 # RBI repo-rate decisions on the policy day (verified against RBI releases and news coverage).
 RBI_OUTCOMES = {
     '2023-02-08': 'hike', '2023-04-06': 'hold', '2023-06-08': 'hold', '2023-08-10': 'hold', '2023-10-06': 'hold', '2023-12-08': 'hold',
@@ -26,7 +37,7 @@ def fomc_us_date(d, from_static):
 
 def fed_outcomes(dates, http, log):
     try:
-        r = http('https://fred.stlouisfed.org/graph/fredgraph.csv?id=DFEDTARU', timeout=40)
+        r = http('https://fred.stlouisfed.org/graph/fredgraph.csv?id=DFEDTARU', timeout=20)
         s = pd.read_csv(io.StringIO(r.text))
         s.columns = ['d', 'v']
         s['d'] = pd.to_datetime(s['d'])
@@ -151,7 +162,7 @@ def build(et, lag, labels, series, prices, stocks, idx, odds=None, top=8):
                 continue
             for o, ds in by.items():
                 a = [rs[d] for d in ds if d in rs]
-                need = min(3, len(ds))
+                need = max(min(3, len(ds)), int(0.6 * len(ds)))  # skip new listings that missed most past events
                 if len(a) < need:
                     continue
                 s = _st(a)
@@ -179,7 +190,10 @@ def build_all(prices, stocks, series, events_static, EVENT_HIST, http, now, log,
     cfg = EVENT_HIST['fomc']
     static_past = [fomc_us_date(e['date'], True) for e in events_static if e.get('type') == 'fomc' and e['date'] <= today]
     dates = sorted(set(cfg['dates']) | set(static_past))
-    labels = fed_outcomes(dates, http, log) if http else {}
+    labels = {d: o for d, o in FED_OUTCOMES.items() if d < today}
+    newer = [d for d in dates if d not in labels]
+    if newer and http:
+        labels.update(fed_outcomes(newer, http, log))
     nxt = min((e['date'] for e in events_static if e.get('type') == 'fomc' and e['date'] > today), default=None)
     odds = fed_odds(nxt, http, log) if http else None
     if labels:
