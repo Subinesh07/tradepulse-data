@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-26T13:03+05:30",
+ "generated": "2027-01-02T13:30+05:30",
  "rules": {
   "day": {
    "H": 1,
@@ -20,7 +20,7 @@
    "trm": 2.5,
    "k": 5,
    "filter": "all",
-   "hl": 365,
+   "hl": null,
    "gap": null,
    "algo": "lgb_rank",
    "avoid": []
@@ -29,16 +29,14 @@
    "H": 21,
    "tm": null,
    "sm": 3.0,
-   "trm": 3.0,
+   "trm": null,
    "k": 5,
    "filter": "breadth50",
-   "hl": 365,
+   "hl": null,
    "gap": 3.0,
-   "algo": "hgb",
+   "algo": "lgb_rank",
    "avoid": [
-    "rsi75",
-    "gap_up2",
-    "adx_lo"
+    "st_down"
    ]
   }
  },
@@ -60,84 +58,84 @@
     "avoid": []
    },
    "chosen": {
-    "sel_min": 0.92,
+    "sel_min": 0.98,
     "confirm": 1.09,
-    "win": 40.8,
+    "win": 40.6,
     "nets": [
-     1.47,
-     0.92,
+     1.44,
+     0.98,
      1.09
     ]
    },
    "current_before": {
-    "sel_min": 0.92,
+    "sel_min": 0.98,
     "confirm": 1.09,
     "algo": "hgb"
    },
    "brains": {
     "hgb": {
-     "sel_min": 0.9189742207527161,
-     "sel_mean": 1.193735510110855,
-     "confirm": 1.0934172868728638,
-     "n_min": 750,
+     "sel_min": 0.9774067401885986,
+     "sel_mean": 1.2064892649650574,
+     "confirm": 1.0932486057281494,
+     "n_min": 748,
      "nets": [
-      1.47,
-      0.92,
+      1.44,
+      0.98,
       1.09
      ],
-     "win": 40.8,
+     "win": 40.6,
      "label": "gradient boosting"
     },
     "lgb_rank": {
-     "sel_min": 0.9424567222595215,
-     "sel_mean": 1.0508809089660645,
-     "confirm": 0.7493343949317932,
-     "n_min": 750,
+     "sel_min": 0.9703261852264404,
+     "sel_mean": 1.0700141787528992,
+     "confirm": 0.7318599224090576,
+     "n_min": 748,
      "nets": [
-      1.16,
-      0.94,
-      0.75
+      1.17,
+      0.97,
+      0.73
      ],
-     "win": 47.5,
+     "win": 46.9,
      "label": "LightGBM ranker"
     },
     "rf": {
-     "sel_min": 0.46108439564704895,
-     "sel_mean": 0.7580229192972183,
-     "confirm": 0.2780095338821411,
-     "n_min": 750,
+     "sel_min": 0.35091862082481384,
+     "sel_mean": 0.6607561558485031,
+     "confirm": 0.5223656892776489,
+     "n_min": 748,
      "nets": [
-      1.05,
-      0.46,
-      0.28
+      0.97,
+      0.35,
+      0.52
      ],
-     "win": 43.6,
+     "win": 40.3,
      "label": "random forest"
     },
     "ridge": {
-     "sel_min": -0.032569535076618195,
-     "sel_mean": -0.016793449816759676,
-     "confirm": 0.0038682606536895037,
-     "n_min": 750,
+     "sel_min": -0.03309115022420883,
+     "sel_mean": -0.011461214162409306,
+     "confirm": -0.01393093541264534,
+     "n_min": 748,
      "nets": [
-      -0.0,
+      0.01,
       -0.03,
-      0.0
+      -0.01
      ],
-     "win": 44.3,
+     "win": 43.9,
      "label": "linear rank model"
     },
     "blend": {
-     "sel_min": 0.5753779411315918,
-     "sel_mean": 0.6222235262393951,
-     "confirm": 0.693284809589386,
-     "n_min": 750,
+     "sel_min": 0.5512752532958984,
+     "sel_mean": 0.6474858820438385,
+     "confirm": 0.638272762298584,
+     "n_min": 748,
      "nets": [
-      0.67,
-      0.58,
-      0.69
+      0.74,
+      0.55,
+      0.64
      ],
-     "win": 39.3,
+     "win": 37.9,
      "label": "blend of all four"
     }
    },
@@ -146,105 +144,98 @@
    "top_features": [
     {
      "f": "adv",
-     "pct": 15.6
-    },
-    {
-     "f": "mkt5",
-     "pct": 11.3
+     "pct": 15.8
     },
     {
      "f": "breadth",
-     "pct": 10.8
+     "pct": 10.4
     },
     {
      "f": "mkt21",
-     "pct": 9.3
-    },
-    {
-     "f": "vix_ch",
-     "pct": 9.0
+     "pct": 10.2
     },
     {
      "f": "breadth_ch",
-     "pct": 9.0
+     "pct": 9.9
+    },
+    {
+     "f": "mkt5",
+     "pct": 9.8
     },
     {
      "f": "vix",
-     "pct": 8.8
+     "pct": 9.0
+    },
+    {
+     "f": "vix_ch",
+     "pct": 8.5
     },
     {
      "f": "mkt_s50",
-     "pct": 6.8
+     "pct": 6.4
     },
     {
      "f": "ratr",
-     "pct": 1.9
+     "pct": 1.8
     },
     {
      "f": "atrp",
-     "pct": 1.5
+     "pct": 1.8
     }
    ],
    "lessons": {
-    "base": 1.16,
+    "base": 1.17,
     "worst": [
      {
       "k": "vspike3",
       "when": "volume spike >3\u00d7 average",
-      "n": 112,
-      "avg": -0.07,
-      "win": 36.6
+      "n": 108,
+      "avg": 0.05,
+      "win": 41.7
      },
      {
       "k": "below200",
       "when": "below its 200-day average",
-      "n": 711,
-      "avg": 0.69,
-      "win": 31.2
+      "n": 745,
+      "avg": 0.78,
+      "win": 32.5
      },
      {
-      "k": "rsi40",
-      "when": "RSI below 40",
-      "n": 867,
+      "k": "vix20",
+      "when": "India VIX above 20 (fearful market)",
+      "n": 120,
       "avg": 1.07,
-      "win": 34.9
-     },
-     {
-      "k": "weak_mkt",
-      "when": "Nifty below its 200-day average",
-      "n": 762,
-      "avg": 1.1,
-      "win": 34.9
+      "win": 37.5
      }
     ],
     "best": [
      {
       "k": "gap_dn1",
       "when": "opens >1% below the signal close",
-      "n": 1421,
-      "avg": 1.83,
-      "win": 38.4
-     },
-     {
-      "k": "run25",
-      "when": "already up >25% in a month",
-      "n": 580,
-      "avg": 1.66,
-      "win": 42.9
+      "n": 1430,
+      "avg": 1.84,
+      "win": 38.5
      },
      {
       "k": "fall10",
       "when": "fell >10% last week",
-      "n": 1206,
-      "avg": 1.46,
-      "win": 39.1
+      "n": 1215,
+      "avg": 1.52,
+      "win": 39.7
+     },
+     {
+      "k": "run25",
+      "when": "already up >25% in a month",
+      "n": 579,
+      "avg": 1.52,
+      "win": 43.0
      }
     ]
    }
   },
   "week": {
-   "switched": false,
-   "rule_switched": false,
+   "switched": true,
+   "rule_switched": true,
    "algo_switched": false,
    "rule": {
     "H": 5,
@@ -253,90 +244,90 @@
     "trm": 2.5,
     "k": 5,
     "filter": "all",
-    "hl": 365,
+    "hl": null,
     "gap": null,
     "algo": "lgb_rank",
     "avoid": []
    },
    "chosen": {
-    "sel_min": 0.29,
-    "confirm": 0.84,
-    "win": 48.8,
+    "sel_min": 0.22,
+    "confirm": 1.01,
+    "win": 49.0,
     "nets": [
-     1.69,
-     0.29,
-     0.84
+     1.28,
+     0.22,
+     1.01
     ]
    },
    "current_before": {
-    "sel_min": 0.88,
+    "sel_min": 0.59,
     "confirm": 0.62,
     "algo": "lgb_rank"
    },
    "brains": {
     "hgb": {
-     "sel_min": 0.8776406049728394,
-     "sel_mean": 1.0547369122505188,
-     "confirm": 0.6208299398422241,
-     "n_min": 1250,
+     "sel_min": 0.8355371952056885,
+     "sel_mean": 1.1652433276176453,
+     "confirm": 0.8359038829803467,
+     "n_min": 1246,
      "nets": [
-      1.23,
-      0.88,
-      0.62
+      1.49,
+      0.84,
+      0.84
      ],
-     "win": 49.8,
+     "win": 50.2,
      "label": "gradient boosting"
     },
     "lgb_rank": {
-     "sel_min": 0.2884925901889801,
-     "sel_mean": 0.9905320554971695,
-     "confirm": 0.8434195518493652,
-     "n_min": 1250,
+     "sel_min": 0.21560607850551605,
+     "sel_mean": 0.7494116351008415,
+     "confirm": 1.0128940343856812,
+     "n_min": 1246,
      "nets": [
-      1.69,
-      0.29,
-      0.84
+      1.28,
+      0.22,
+      1.01
      ],
-     "win": 48.8,
+     "win": 49.0,
      "label": "LightGBM ranker"
     },
     "rf": {
-     "sel_min": -0.24429157376289368,
-     "sel_mean": 0.16721753776073456,
-     "confirm": -0.1529456079006195,
-     "n_min": 1250,
+     "sel_min": 0.06367180496454239,
+     "sel_mean": 0.26540983095765114,
+     "confirm": -0.30634063482284546,
+     "n_min": 1246,
      "nets": [
-      0.58,
-      -0.24,
-      -0.15
+      0.47,
+      0.06,
+      -0.31
      ],
-     "win": 46.1,
+     "win": 46.9,
      "label": "random forest"
     },
     "ridge": {
-     "sel_min": -0.04248066246509552,
-     "sel_mean": -0.02401031111367047,
-     "confirm": -5.225829954724759e-05,
-     "n_min": 1250,
+     "sel_min": -0.06826148927211761,
+     "sel_mean": 0.008911211043596268,
+     "confirm": -0.019173501059412956,
+     "n_min": 1246,
      "nets": [
-      -0.01,
-      -0.04,
-      -0.0
+      -0.07,
+      0.09,
+      -0.02
      ],
-     "win": 45.9,
+     "win": 46.2,
      "label": "linear rank model"
     },
     "blend": {
-     "sel_min": 0.2853628098964691,
-     "sel_mean": 0.39882414042949677,
-     "confirm": 0.6011265516281128,
-     "n_min": 1250,
+     "sel_min": 0.33675897121429443,
+     "sel_mean": 0.3656694293022156,
+     "confirm": 0.34240445494651794,
+     "n_min": 1246,
      "nets": [
-      0.51,
-      0.29,
-      0.6
+      0.39,
+      0.34,
+      0.34
      ],
-     "win": 50.0,
+     "win": 49.1,
      "label": "blend of all four"
     }
    },
@@ -345,98 +336,91 @@
    "top_features": [
     {
      "f": "vix",
-     "pct": 13.5
-    },
-    {
-     "f": "breadth_ch",
-     "pct": 12.7
+     "pct": 13.8
     },
     {
      "f": "breadth",
-     "pct": 12.0
+     "pct": 13.6
     },
     {
      "f": "mkt21",
-     "pct": 11.9
+     "pct": 11.8
+    },
+    {
+     "f": "breadth_ch",
+     "pct": 11.8
     },
     {
      "f": "mkt5",
-     "pct": 9.8
+     "pct": 9.3
     },
     {
      "f": "mkt_s50",
-     "pct": 9.4
+     "pct": 9.3
     },
     {
      "f": "adv",
-     "pct": 8.6
+     "pct": 7.7
     },
     {
      "f": "vix_ch",
-     "pct": 7.8
+     "pct": 7.5
     },
     {
      "f": "mkt_up",
-     "pct": 2.0
+     "pct": 2.5
     },
     {
      "f": "atrp",
-     "pct": 1.4
+     "pct": 1.3
     }
    ],
    "lessons": {
-    "base": 0.94,
+    "base": 0.84,
     "worst": [
      {
       "k": "below200",
       "when": "below its 200-day average",
-      "n": 1054,
-      "avg": -0.36,
-      "win": 44.4
-     },
-     {
-      "k": "rsi40",
-      "when": "RSI below 40",
-      "n": 1225,
-      "avg": 0.53,
-      "win": 48.6
-     },
-     {
-      "k": "gap_dn1",
-      "when": "opens >1% below the signal close",
-      "n": 781,
-      "avg": 0.67,
-      "win": 48.1
-     },
-     {
-      "k": "weak_mkt",
-      "when": "Nifty below its 200-day average",
-      "n": 1270,
-      "avg": 0.69,
-      "win": 49.0
-     }
-    ],
-    "best": [
-     {
-      "k": "vspike3",
-      "when": "volume spike >3\u00d7 average",
-      "n": 167,
-      "avg": 3.38,
-      "win": 52.7
-     },
-     {
-      "k": "vix20",
-      "when": "India VIX above 20 (fearful market)",
-      "n": 200,
-      "avg": 2.15,
-      "win": 54.5
+      "n": 942,
+      "avg": -0.04,
+      "win": 46.2
      },
      {
       "k": "rsi75",
       "when": "RSI above 75 (overheated)",
-      "n": 919,
-      "avg": 1.56,
-      "win": 49.3
+      "n": 996,
+      "avg": 0.65,
+      "win": 45.4
+     },
+     {
+      "k": "run25",
+      "when": "already up >25% in a month",
+      "n": 1675,
+      "avg": 0.68,
+      "win": 46.7
+     }
+    ],
+    "best": [
+     {
+      "k": "vix20",
+      "when": "India VIX above 20 (fearful market)",
+      "n": 200,
+      "avg": 2.39,
+      "win": 58.0
+     },
+     {
+      "k": "fall10",
+      "when": "fell >10% last week",
+      "n": 1076,
+      "avg": 1.63,
+      "win": 55.1
+     },
+     {
+      "k": "vspike3",
+      "when": "volume spike >3\u00d7 average",
+      "n": 195,
+      "avg": 1.22,
+      "win": 47.7
      }
     ]
    }
@@ -444,197 +428,184 @@
   "month": {
    "switched": true,
    "rule_switched": true,
-   "algo_switched": false,
+   "algo_switched": true,
    "rule": {
     "H": 21,
     "tm": null,
     "sm": 3.0,
-    "trm": 3.0,
+    "trm": null,
     "k": 5,
     "filter": "breadth50",
-    "hl": 365,
+    "hl": null,
     "gap": 3.0,
-    "algo": "hgb",
+    "algo": "lgb_rank",
     "avoid": [
-     "rsi75",
-     "gap_up2",
-     "adx_lo"
+     "st_down"
     ]
    },
    "chosen": {
-    "sel_min": 2.74,
-    "confirm": 1.31,
-    "win": 50.0,
+    "sel_min": 3.06,
+    "confirm": 4.29,
+    "win": 52.7,
     "nets": [
-     3.86,
-     2.74,
-     1.31
+     3.6,
+     3.06,
+     4.29
     ]
    },
-   "current_before": null,
+   "current_before": {
+    "sel_min": 1.17,
+    "confirm": 1.47,
+    "algo": "hgb"
+   },
    "brains": {
     "hgb": {
-     "sel_min": 2.439190149307251,
-     "sel_mean": 3.2750314474105835,
-     "confirm": 0.9019501805305481,
+     "sel_min": 2.108759641647339,
+     "sel_mean": 3.109404683113098,
+     "confirm": 3.1461942195892334,
      "n_min": 350,
      "nets": [
       4.11,
-      2.44,
-      0.9
+      2.11,
+      3.15
      ],
-     "win": 48.8,
+     "win": 51.9,
      "label": "gradient boosting"
     },
     "lgb_rank": {
-     "sel_min": 0.7339451313018799,
-     "sel_mean": 1.8220356702804565,
-     "confirm": 2.4156668186187744,
+     "sel_min": 2.4652068614959717,
+     "sel_mean": 3.3282681703567505,
+     "confirm": 4.127135276794434,
      "n_min": 350,
      "nets": [
-      2.91,
-      0.73,
-      2.42
+      4.19,
+      2.47,
+      4.13
      ],
-     "win": 47.6,
+     "win": 52.5,
      "label": "LightGBM ranker"
     },
     "rf": {
-     "sel_min": -1.1888726949691772,
-     "sel_mean": 0.4818029999732971,
-     "confirm": -1.173864722251892,
+     "sel_min": -0.26948752999305725,
+     "sel_mean": 1.6004770249128342,
+     "confirm": 0.08930686116218567,
      "n_min": 350,
      "nets": [
-      2.15,
-      -1.19,
-      -1.17
+      3.47,
+      -0.27,
+      0.09
      ],
-     "win": 41.9,
+     "win": 47.3,
      "label": "random forest"
     },
     "ridge": {
-     "sel_min": -0.7878422141075134,
-     "sel_mean": 0.22386309504508972,
-     "confirm": -0.20679770410060883,
+     "sel_min": -0.09236455708742142,
+     "sel_mean": 0.7903681956231594,
+     "confirm": -0.17480985820293427,
      "n_min": 350,
      "nets": [
-      1.24,
-      -0.79,
-      -0.21
+      1.67,
+      -0.09,
+      -0.17
      ],
-     "win": 43.3,
+     "win": 48.0,
      "label": "linear rank model"
     },
     "blend": {
-     "sel_min": 0.568873941898346,
-     "sel_mean": 1.9864952862262726,
-     "confirm": 0.7092379331588745,
+     "sel_min": 1.540878415107727,
+     "sel_mean": 2.9440560936927795,
+     "confirm": 1.089593529701233,
      "n_min": 350,
      "nets": [
-      3.4,
-      0.57,
-      0.71
+      4.35,
+      1.54,
+      1.09
      ],
-     "win": 45.3,
+     "win": 50.6,
      "label": "blend of all four"
     }
    },
    "avoid": [
     {
-     "k": "rsi75",
-     "t": "RSI above 75 (overheated)"
-    },
-    {
-     "k": "gap_up2",
-     "t": "opens >2% above the signal close"
-    },
-    {
-     "k": "adx_lo",
-     "t": "no trend (ADX below 15)"
+     "k": "st_down",
+     "t": "Supertrend pointing down"
     }
    ],
-   "tested": 185,
+   "tested": 174,
    "top_features": [
     {
-     "f": "mkt_s50",
-     "pct": 16.1
-    },
-    {
      "f": "breadth",
-     "pct": 13.7
+     "pct": 15.2
     },
     {
      "f": "vix",
-     "pct": 13.3
+     "pct": 15.0
+    },
+    {
+     "f": "mkt_s50",
+     "pct": 13.9
     },
     {
      "f": "vix_ch",
-     "pct": 9.3
+     "pct": 9.7
     },
     {
      "f": "breadth_ch",
-     "pct": 9.1
+     "pct": 8.5
     },
     {
      "f": "mkt21",
-     "pct": 7.5
+     "pct": 7.8
     },
     {
      "f": "mkt5",
-     "pct": 4.8
+     "pct": 5.4
     },
     {
      "f": "adv",
      "pct": 4.3
     },
     {
-     "f": "mkt_up",
-     "pct": 2.3
+     "f": "sec_rank",
+     "pct": 1.8
     },
     {
-     "f": "atrp",
-     "pct": 1.8
+     "f": "mkt_up",
+     "pct": 1.6
     }
    ],
    "lessons": {
-    "base": 3.04,
+    "base": 3.61,
     "worst": [
      {
-      "k": "weak_mkt",
-      "when": "Nifty below its 200-day average",
-      "n": 365,
-      "avg": 1.71,
-      "win": 52.6
-     },
-     {
-      "k": "below200",
-      "when": "below its 200-day average",
-      "n": 340,
-      "avg": 2.87,
-      "win": 50.6
+      "k": "gap_up2",
+      "when": "opens >2% above the signal close",
+      "n": 67,
+      "avg": 1.54,
+      "win": 46.3
      }
     ],
     "best": [
      {
-      "k": "atr5",
-      "when": "very volatile (ATR > 5%)",
-      "n": 804,
-      "avg": 4.55,
-      "win": 51.7
-     },
-     {
-      "k": "run25",
-      "when": "already up >25% in a month",
-      "n": 472,
-      "avg": 4.34,
-      "win": 52.3
+      "k": "vspike3",
+      "when": "volume spike >3\u00d7 average",
+      "n": 75,
+      "avg": 7.0,
+      "win": 62.7
      },
      {
       "k": "gap_dn1",
       "when": "opens >1% below the signal close",
-      "n": 150,
-      "avg": 4.19,
-      "win": 49.3
+      "n": 167,
+      "avg": 6.45,
+      "win": 57.5
+     },
+     {
+      "k": "adx_lo",
+      "when": "no trend (ADX below 15)",
+      "n": 74,
+      "avg": 5.59,
+      "win": 59.5
      }
     ]
    }
@@ -708,6 +679,24 @@
     "switched": true,
     "confirm": 1.31,
     "algo": "hgb"
+   }
+  },
+  {
+   "date": "2027-01-02",
+   "day": {
+    "switched": false,
+    "confirm": 1.09,
+    "algo": "hgb"
+   },
+   "week": {
+    "switched": true,
+    "confirm": 1.01,
+    "algo": "lgb_rank"
+   },
+   "month": {
+    "switched": true,
+    "confirm": 4.29,
+    "algo": "lgb_rank"
    }
   }
  ]
